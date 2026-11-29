@@ -20,13 +20,13 @@ export const projects: Project[] = [
     page: "/projects/lenticulum-jl",
     tagline: "Learn relations, not functions.",
     description:
-      "Models that can be queried in any direction, composed on factor graphs, with uncertainty carried as beliefs.",
+      "Probabilistic models you can condition on any variable, composed as factor graphs, with uncertainty carried through as distributions.",
     status: "Research prototype",
     stack: "Julia",
     highlights: [
-      "Diffusion models and other implicit learners, queried in any direction",
-      "Messages that are exact, or labelled as approximate",
-      "Message passing and free energies, checked against closed forms",
+      "Diffusion models and other implicit models, conditioned on any variable",
+      "Every message is exact or explicitly marked as an approximation",
+      "Message passing and variational free energies, tested against closed-form results",
     ],
     links: [
       { label: "Vault", href: "https://mathstruct.org/Lenticulum.jl/" },
@@ -50,9 +50,9 @@ export const projects: Project[] = [
     status: "Early research",
     stack: "Rust",
     highlights: [
-      "Content-addressed storage on four database backends",
-      "A Datalog query language, native on every backend",
-      "Axioms traced for all 64 566 theorems of set.mm and iset.mm",
+      "Code stored by the hash of its structure, so identical definitions are stored once",
+      "A Datalog query language for asking what uses, proves or depends on what",
+      "Shows which axioms each theorem in a large library of checked proofs rests on",
     ],
     links: [
       { label: "Vault", href: "https://mathstruct.org/Sophia/" },
@@ -76,7 +76,7 @@ export const projects: Project[] = [
     highlights: [
       "Code with language servers; Markdown with wiki-links, KaTeX and Typst",
       "GPU graph views of 100k nodes; databases as tables and graphs",
-      "LLM agents behind an approval gate, and an MCP endpoint",
+      "LLM agents that act only with your approval, and an MCP server for other AI tools",
     ],
     links: [
       { label: "Vault", href: "https://mathstruct.org/Moonkale/" },
@@ -94,9 +94,9 @@ export const projects: Project[] = [
     status: "Living wiki · first draft",
     stack: "Obsidian vault",
     highlights: [
-      "347 concept notes, reconciled across four sources and 67 papers",
-      "About 490 exercises with worked solutions",
-      "The theory 188 notes of Lenticulum.jl and Sophia link to",
+      "One note per concept, bringing together textbooks and papers",
+      "Exercises, each with a worked solution",
+      "The theory that Lenticulum.jl and Sophia build on",
     ],
     links: [
       { label: "Wiki", href: "https://mathstruct.org/CategoryTheory-ML-Wiki/" },
