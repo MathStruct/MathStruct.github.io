@@ -9,13 +9,13 @@ export const zhProjects: Project[] = [
     page: "/zh/projects/lenticulum-jl",
     tagline: "学习关系，而非函数。",
     description:
-      "可以向任意方向查询的模型，在因子图上组合，并以信念的形式携带不确定性。",
+      "可对任意变量作条件化的概率模型，以因子图组合，不确定性以分布的形式贯穿始终。",
     status: "研究原型",
     stack: "Julia",
     highlights: [
-      "扩散模型等隐式学习器，可向任意方向查询",
-      "消息传递要么精确，要么明确标注为近似",
-      "消息传递与自由能，均与解析形式核对",
+      "扩散模型等隐式模型，可对任意变量作条件化",
+      "每条消息要么精确，要么明确标注为近似",
+      "消息传递与变分自由能，均以闭式结果检验",
     ],
     links: [
       { label: "知识库", href: "https://mathstruct.org/Lenticulum.jl/" },
@@ -39,9 +39,9 @@ export const zhProjects: Project[] = [
     status: "早期研究",
     stack: "Rust",
     highlights: [
-      "基于四种数据库后端的内容寻址存储",
-      "在所有后端上都原生支持的 Datalog 查询语言",
-      "为 set.mm 与 iset.mm 的全部 64 566 条定理追踪公理",
+      "代码按其结构的哈希存储，相同的定义只存一次",
+      "Datalog 查询语言，可查询什么用到、证明或依赖于什么",
+      "显示一个大型机器验证证明库中每条定理所依赖的公理",
     ],
     links: [
       { label: "知识库", href: "https://mathstruct.org/Sophia/" },
@@ -65,7 +65,7 @@ export const zhProjects: Project[] = [
     highlights: [
       "代码配语言服务器；Markdown 配 wiki 链接、KaTeX 与 Typst",
       "十万个节点的 GPU 图视图；数据库既可作表格也可作图",
-      "审批门槛之后的 LLM 代理，以及 MCP 端点",
+      "仅在你批准后才行动的 LLM 代理，以及供其他 AI 工具接入的 MCP 服务器",
     ],
     links: [
       { label: "知识库", href: "https://mathstruct.org/Moonkale/" },
@@ -83,9 +83,9 @@ export const zhProjects: Project[] = [
     status: "持续更新的维基 · 初稿",
     stack: "Obsidian 笔记库",
     highlights: [
-      "347 篇概念笔记，核对自四个来源与 67 篇论文",
-      "约 490 道附完整解答的习题",
-      "Lenticulum.jl 与 Sophia 的 188 篇笔记所链接的理论",
+      "每个概念一篇笔记，汇集教科书与论文",
+      "习题，每道都附完整解答",
+      "Lenticulum.jl 与 Sophia 所依托的理论",
     ],
     links: [
       { label: "Wiki", href: "https://mathstruct.org/CategoryTheory-ML-Wiki/" },
