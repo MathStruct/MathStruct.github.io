@@ -50,9 +50,9 @@ export const projects: Project[] = [
     status: "Early research",
     stack: "Rust",
     highlights: [
-      "Content-addressed storage on four database backends",
-      "A Datalog query language, native on every backend",
-      "Axioms traced for all 64 566 theorems of set.mm and iset.mm",
+      "Definitions named by their structure, so the same code is stored once",
+      "Queries that ask what uses, proves or depends on what",
+      "Shows which axioms each theorem in a large library of checked proofs rests on",
     ],
     links: [
       { label: "Vault", href: "https://mathstruct.org/Sophia/" },
@@ -94,9 +94,9 @@ export const projects: Project[] = [
     status: "Living wiki · first draft",
     stack: "Obsidian vault",
     highlights: [
-      "347 concept notes, reconciled across four sources and 67 papers",
-      "About 490 exercises with worked solutions",
-      "The theory 188 notes of Lenticulum.jl and Sophia link to",
+      "One note per concept, bringing together textbooks and papers",
+      "Exercises, each with a worked solution",
+      "The theory that Lenticulum.jl and Sophia build on",
     ],
     links: [
       { label: "Wiki", href: "https://mathstruct.org/CategoryTheory-ML-Wiki/" },
