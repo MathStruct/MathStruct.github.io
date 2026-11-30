@@ -16,24 +16,11 @@ const links = {
 }
 
 // ------------------------------------------------------------- hero picture
-// a struck piano string: the hammer's kink travels, the string rings, the partials decay
+// five strings: the top one is struck by the hammer (see the script below — the figure runs a
+// live modal simulation), the four below it ring sympathetically, driven through the bridge
 const W = 560
 const H = 460
 const strings = [86, 150, 214, 278, 342]
-const hamX = 118
-const hamY = 118
-// one waveform per string: a sum of decaying harmonics, drawn as a polyline
-const wave = (y0: number, f: number, amp: number, seed: number) => {
-  const pts: string[] = []
-  for (let x = 40; x <= W - 40; x += 4) {
-    const t = (x - 40) / (W - 80)
-    const env = Math.exp(-2.2 * t * (1 + 0.35 * seed))
-    const s =
-      amp * env * (Math.sin(t * f * 6.283) + 0.45 * Math.sin(t * f * 13.1 + seed) + 0.2 * Math.sin(t * f * 29 + seed * 2))
-    pts.push(`${x},${(y0 + s).toFixed(1)}`)
-  }
-  return pts.join(" ")
-}
 
 // ---------------------------------------------------------------- the pitch
 const compare: [string, string, string][] = [
@@ -153,30 +140,42 @@ const features = [
           </ul>
         </div>
         <figure class="hero-art reveal" style="--d:.1s">
-          <svg viewBox={`0 0 ${W} ${H}`} aria-label="A struck piano string: the hammer lifts and a wave travels along the string, its partials decaying">
+          <svg id="ih-svg" viewBox={`0 0 ${W} ${H}`} aria-label="A hammer strikes the top string of five: the felt compresses, the struck string and its detuned unison twin ring and beat against each other, and the four lower strings answer through the bridge — sympathetic resonance, simulated live">
             <g class="h-bridge">
-              <line x1="34" y1="40" x2="34" y2="388" />
-              <line x1={W - 34} y1="40" x2={W - 34} y2="388" />
+              <line x1="34" y1="36" x2="34" y2="400" />
+              <line x1="526" y1="36" x2="526" y2="400" />
             </g>
-            {strings.map((y, i) => (
-              <polyline class="h-string" pathLength={100} points={wave(y, 1 + i * 1.3, i === 0 ? 34 : 12 - i * 2, i)} style={`animation-delay:${i * 0.45}s`} />
-            ))}
-            {strings.map((y) => (
-              <line class="h-rest" x1="40" y1={y} x2={W - 40} y2={y} />
-            ))}
-            <g class="h-hammer">
-              <circle cx={hamX} cy={hamY} r="13" />
-              <line x1={hamX} y1={hamY - 13} x2={hamX} y2={hamY - 58} />
-              <rect x={hamX - 9} y={hamY - 70} width="18" height="12" rx="3" />
+            <g class="h-lbl">
+              <text x="40" y="76">struck</text>
+              <text x="40" y="210">sympathetic, through the bridge</text>
             </g>
+            {strings.slice(1).map((y) => (
+              <line class="h-rest" x1="40" y1={y} x2="520" y2={y} />
+            ))}
+            <line class="h-rest" x1="40" y1="86" x2="520" y2="86" />
+            <line class="h-strike" x1="118" y1="78" x2="118" y2="132" />
+            <path id="ih-ghost3" class="h-ghost g3" d="" />
+            <path id="ih-ghost2" class="h-ghost g2" d="" />
+            <path id="ih-ghost1" class="h-ghost g1" d="" />
+            <path id="ih-twin" class="h-twin" d="" />
+            <path id="ih-string" class="h-string" d="" />
+            <circle id="ih-flash" class="h-flash" cx="118" cy="86" r="0" />
+            <g id="ih-hammer">
+              <rect class="h-butt" x="160" y="174" width="16" height="16" rx="3" />
+              <line class="h-shank" x1="168" y1="182" x2="118" y2="132" />
+              <ellipse id="ih-felt" class="h-felt" cx="118" cy="132" rx="11" ry="10" />
+            </g>
+            {strings.slice(1).map((_, k) => (
+              <path class="h-syn" id={`ih-syn-${k}`} d="" />
+            ))}
             <g class="h-keys">
               {Array.from({ length: 14 }, (_, i) => (
-                <rect x={44 + i * 34} y="416" width={i === 13 ? 26 : 32} height="34" rx="3" class={i === 3 ? "down" : ""} />
+                <rect x={44 + i * 34} y="416" width={i === 13 ? 26 : 32} height="34" rx="3" class={i === 2 ? "playing" : ""} id={i === 2 ? "ih-key" : undefined} />
               ))}
             </g>
           </svg>
           <figcaption class="mono">
-            One string, one strike · the model runs this for 88 keys, per sample, in real time
+            One hammer, five strings · the struck string beats against its twin while the others take energy through the bridge — sympathetic resonance, simulated in your browser
           </figcaption>
         </figure>
       </div>
@@ -344,6 +343,207 @@ const features = [
   <Footer />
 </Layout>
 
+<script>
+  // The hero figure, run as a small modal simulation, the same one as the piano page's hero: a
+  // hammer with nonlinear felt (force ∝ compression^2.2) thrown at the top string, which is ten
+  // damped, slightly inharmonic partials with a detuned unison twin struck with it — the two
+  // beat. New here: the four lower strings are modal strings too, driven through the bridge by
+  // the struck one, so they answer it — sympathetic resonance. The key under the strike holds
+  // the note. Everything runs locally, in this tab.
+  const svg = document.getElementById("ih-svg") as SVGSVGElement | null
+  if (svg) {
+    const X0 = 40
+    const L = 480
+    const N = 10
+    const XF = (118 - X0) / L
+    const GAP = 12
+    const DT = 0.0005
+    const SAMPLES = 130
+    const T1 = 0.62
+    const W1 = (2 * Math.PI) / T1
+    const B = 0.0009
+    const om: number[] = []
+    const omT: number[] = []
+    const ga: number[] = []
+    for (let n = 1; n <= N; n++) {
+      om.push(W1 * n * Math.sqrt(1 + B * n * n))
+      omT.push(W1 * n * Math.sqrt(1 + B * n * n) * 1.0045)
+      ga.push(0.5 + 0.14 * n)
+    }
+    const K = 15000
+    const PE = 2.2
+    const G = 0.15
+    const S = 3
+    const LIFT_T = 0.35
+    const vels = [170, 110, 300, 145, 230]
+    // the four sympathetic strings: lower pitches, longer ring
+    const synBase = [0.75, 0.55, 0.4, 0.3]
+    const CPL = 1.4
+    const omS: number[][] = []
+    const gaS: number[][] = []
+    for (const b of synBase) {
+      const o: number[] = []
+      const g: number[] = []
+      for (let n = 1; n <= N; n++) {
+        o.push(W1 * b * n * Math.sqrt(1 + B * n * n))
+        g.push(0.3 + 0.07 * n)
+      }
+      omS.push(o)
+      gaS.push(g)
+    }
+
+    interface Str {
+      q: number[]
+      v: number[]
+    }
+    const mkStr = (): Str => ({ q: Array(N).fill(0), v: Array(N).fill(0) })
+    const sAt = (s: Str, x: number) => {
+      let y = 0
+      for (let n = 0; n < N; n++) y += s.q[n] * Math.sin((n + 1) * Math.PI * x)
+      return y
+    }
+    const stepStr = (s: Str, omArr: number[], gaArr: number[], F: number, dt: number) => {
+      for (let n = 0; n < N; n++) {
+        const c = Math.sin((n + 1) * Math.PI * XF)
+        const a = -omArr[n] * omArr[n] * s.q[n] - 2 * gaArr[n] * s.v[n] + F * G * c
+        s.v[n] += a * dt
+        s.q[n] += s.v[n] * dt
+      }
+    }
+
+    const s1 = mkStr()
+    const s2 = mkStr()
+    const syn = [mkStr(), mkStr(), mkStr(), mkStr()]
+    const ys = [150, 214, 278, 342]
+    let p = 0
+    let vp = 0
+    let d = 0
+    let mode: "lift" | "approach" | "ring" = "lift"
+    let ringT = 0
+    let liftT = 0
+    let vi = 0
+    let t = 0
+
+    const step = (dt: number) => {
+      if (mode === "lift") {
+        p += ((GAP * 0.85) / LIFT_T) * dt
+        liftT += dt
+        d = 0
+        stepStr(s1, om, ga, 0, dt)
+        stepStr(s2, omT, ga, 0, dt)
+        if (liftT >= LIFT_T) {
+          mode = "approach"
+          vp = vels[vi]
+        }
+      } else if (mode === "approach") {
+        d = Math.max(0, p - GAP - Math.min(sAt(s1, XF), sAt(s2, XF)))
+        const F = d > 0 ? K * Math.pow(d, PE) : 0
+        if (F > 0) vp -= F * dt
+        p += vp * dt
+        stepStr(s1, om, ga, F, dt)
+        stepStr(s2, omT, ga, F, dt)
+        if (vp < 0) {
+          mode = "ring"
+          ringT = 0
+        }
+      } else {
+        d = Math.max(0, p - GAP - Math.min(sAt(s1, XF), sAt(s2, XF)))
+        const F = d > 0 ? K * Math.pow(d, PE) : 0
+        stepStr(s1, om, ga, F, dt)
+        stepStr(s2, omT, ga, F, dt)
+        if (p > 0 || vp > 0) {
+          vp -= F * dt + 300 * dt
+          p += vp * dt
+          if (p <= 0) {
+            p = 0
+            vp = 0
+          }
+        }
+        ringT += dt
+        if (ringT > 3.4) {
+          vi = (vi + 1) % vels.length
+          mode = "lift"
+          liftT = 0
+        }
+      }
+      // the bridge: the struck string's slope at the end drives the sympathetic strings
+      let sb = 0
+      for (let n = 0; n < N; n++) sb += (n + 1) * s1.v[n]
+      const Fs = CPL * sb
+      for (let k = 0; k < 4; k++) stepStr(syn[k], omS[k], gaS[k], Fs, dt)
+      t += dt
+    }
+
+    // ------------------------------------------------------------------ draw
+    const el = <T extends Element>(id: string) => document.getElementById(id) as T
+    const strEl = el<SVGPathElement>("ih-string")
+    const twinEl = el<SVGPathElement>("ih-twin")
+    const ghostEls = [1, 2, 3].map((i) => el<SVGPathElement>(`ih-ghost${i}`))
+    const hammerEl = el<SVGGElement>("ih-hammer")
+    const feltEl = el<SVGEllipseElement>("ih-felt")
+    const flashEl = el<SVGCircleElement>("ih-flash")
+    const synEls = [0, 1, 2, 3].map((k) => el<SVGPathElement>(`ih-syn-${k}`))
+    const keyEl = el<SVGRectElement>("ih-key")
+
+    const disp = (raw: number) => 34 * Math.tanh((S * raw) / 34)
+    const path = (s: Str, y0: number) => {
+      let dstr = ""
+      let maxA = 0
+      for (let i = 0; i <= SAMPLES; i++) {
+        const x = (i / SAMPLES) * L
+        const a = disp(sAt(s, x / L))
+        if (Math.abs(a) > maxA) maxA = Math.abs(a)
+        dstr += `${i ? "L" : "M"}${(X0 + x).toFixed(1)} ${(y0 - a).toFixed(2)}`
+      }
+      return { dstr, maxA }
+    }
+    const history: string[] = []
+
+    const render = () => {
+      const a1 = path(s1, 86)
+      strEl.setAttribute("d", a1.dstr)
+      twinEl.setAttribute("d", path(s2, 86).dstr)
+      history.push(a1.dstr)
+      if (history.length > 14) history.shift()
+      const moving = a1.maxA > 0.4
+      ghostEls.forEach((g, i) => {
+        const h = history[history.length - 1 - [3, 7, 12][i]]
+        g.setAttribute("d", moving && h ? h : "")
+      })
+      syn.forEach((s, k) => {
+        synEls[k].setAttribute("d", path(s, ys[k]).dstr)
+      })
+      hammerEl.setAttribute("transform", `translate(0 ${(-p * S).toFixed(2)})`)
+      const squash = Math.min(1, d / 1.2)
+      feltEl.setAttribute("ry", (10 * (1 - 0.45 * squash)).toFixed(2))
+      feltEl.setAttribute("rx", (11 + 3 * squash).toFixed(2))
+      flashEl.setAttribute("cy", (86 - disp(sAt(s1, XF))).toFixed(2))
+      flashEl.setAttribute("r", d > 0 ? (3 + 2 * squash).toFixed(2) : "0")
+      keyEl.classList.toggle("playing", mode !== "lift")
+    }
+
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
+    if (reduced) {
+      // one drawn moment, 1.7 s after the strike: the string bent, the hammer thrown back,
+      // the sympathetic strings already answering
+      while (t < 2.2) step(DT)
+      render()
+    } else {
+      let last = performance.now()
+      const frame = (now: number) => {
+        const dtF = Math.min(0.05, (now - last) / 1000)
+        last = now
+        const n = Math.round(dtF / DT)
+        for (let i = 0; i < n; i++) step(DT)
+        render()
+        requestAnimationFrame(frame)
+      }
+      render()
+      requestAnimationFrame(frame)
+    }
+  }
+</script>
+
 <style>
   /* ---------------------------------------------------------------- hero */
   .hero {
@@ -442,56 +642,65 @@ const features = [
     stroke: var(--line-strong);
     stroke-width: 2;
   }
+  .h-lbl text {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    fill: var(--muted);
+  }
+  .h-strike {
+    stroke: var(--faint);
+    stroke-width: 1;
+    stroke-dasharray: 2 4;
+  }
   .h-rest {
     stroke: var(--faint);
     stroke-width: 1;
     stroke-dasharray: 1 5;
   }
+  .h-ghost {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 1;
+  }
+  .g1 {
+    opacity: 0.3;
+  }
+  .g2 {
+    opacity: 0.15;
+  }
+  .g3 {
+    opacity: 0.07;
+  }
+  .h-twin {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 1.3;
+    opacity: 0.35;
+  }
   .h-string {
     fill: none;
     stroke: var(--fg);
-    stroke-width: 1.6;
-    animation: str-draw 3.6s var(--ease) infinite;
-  }
-  @keyframes str-draw {
-    0%,
-    46% {
-      stroke-dasharray: 0 100;
-      stroke-dashoffset: 0;
-      opacity: 1;
-    }
-    68% {
-      stroke-dasharray: 100 0;
-      opacity: 1;
-    }
-    100% {
-      stroke-dasharray: 100 0;
-      opacity: 0.35;
-    }
-  }
-  .h-hammer {
-    animation: strike 3.6s var(--ease) infinite;
-  }
-  .h-hammer circle,
-  .h-hammer rect {
-    fill: var(--invert-bg);
-  }
-  .h-hammer line {
-    stroke: var(--invert-bg);
     stroke-width: 2;
   }
-  @keyframes strike {
-    0%,
-    40% {
-      transform: translateY(38px) rotate(16deg);
-    }
-    48% {
-      transform: translateY(0) rotate(0deg);
-    }
-    58%,
-    100% {
-      transform: translateY(38px) rotate(16deg);
-    }
+  .h-syn {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 1.2;
+    opacity: 0.55;
+  }
+  .h-shank {
+    stroke: var(--invert-bg);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+  .h-felt {
+    fill: var(--invert-bg);
+  }
+  .h-butt {
+    fill: var(--invert-bg);
+  }
+  .h-flash {
+    fill: var(--fg);
   }
   .h-keys rect {
     fill: var(--bg);
@@ -499,19 +708,8 @@ const features = [
     stroke-width: 1;
     transition: fill 0.3s var(--ease);
   }
-  .h-keys rect.down {
+  .h-keys rect.playing {
     fill: var(--fg);
-    animation: key-hold 3.6s var(--ease) infinite;
-  }
-  @keyframes key-hold {
-    0%,
-    44% {
-      fill: var(--fg);
-    }
-    62%,
-    100% {
-      fill: var(--bg);
-    }
   }
 
   /* -------------------------------------------------------------- tables */
