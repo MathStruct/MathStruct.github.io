@@ -47,4 +47,8 @@ if [[ -z "${SKIP_LANDING:-}" ]]; then
   # folder would never be served, so it replaces Quartz's people/index.html instead
   mv "$OUT/people.html" "$OUT/people/index.html"
   mv "$OUT/zh/people.html" "$OUT/zh/people/index.html"
+  # the same for the Instruments pages (src/pages/instruments/index.astro): /instruments/ with its
+  # trailing slash serves a directory index, and the subpages under it are addressed without one
+  mkdir -p "$OUT/instruments"
+  mv "$OUT/instruments.html" "$OUT/instruments/index.html"
 fi

@@ -1,0 +1,657 @@
+---
+// /instruments/piano: the physical-model piano (Spec 001) — every mechanism it simulates, the
+// controls it exposes, and the budget it runs in. Sister of /instruments (index.astro); same
+// style. Facts from the Instruments vault (spec-001, the piano series, piano-13/14).
+import Layout from "../../layouts/Layout.astro"
+import Nav from "../../components/Nav.astro"
+import Footer from "../../components/Footer.astro"
+
+const links = {
+  home: "/instruments/",
+  pipeline: "/instruments/pipeline",
+  repo: "https://github.com/DanielBoigk/Instruments",
+  vault: "https://danielboigk.github.io/Instruments/",
+  spec: "https://danielboigk.github.io/Instruments/specifications/spec-001-physical-piano",
+  series: "https://danielboigk.github.io/Instruments/piano/piano-00-overview",
+}
+
+const mechanisms = [
+  {
+    k: "Strings",
+    t: "Stiff, lossy, inharmonicity fitted",
+    d: "Each string carries its own frequency-dependent losses and its own stiffness stretch, so the overtones run sharp the way a real piano's do — measured per note from recordings, not guessed.",
+  },
+  {
+    k: "Hammer",
+    t: "Velocity in, force out",
+    d: "A nonlinear felt hammer whose stiffness grows with how hard it is pressed: soft touches mellow, hard strikes brighten. The force law is fitted across all sixteen velocities of every measured note.",
+  },
+  {
+    k: "Unisons",
+    t: "Two or three strings, beating",
+    d: "Most notes are two or three strings tuned a fraction apart; their mode pairs beat against each other — the slow throb that gives a piano its living sustain.",
+  },
+  {
+    k: "Dampers & pedals",
+    t: "Sustain, soft, sostenuto",
+    d: "Dampers rest on the strings and lift with the pedal — continuously, for half-pedalling on CC64. With the sustain down, every string you release keeps ringing.",
+  },
+  {
+    k: "Soundboard",
+    t: "The bridge and the room",
+    d: "Strings couple through the bridge into a soundboard and its radiation pattern: the body of the tone, the virtual microphone positions, the character of the lid.",
+  },
+  {
+    k: "Sympathy",
+    t: "Strings answer each other",
+    d: "With the pedal down, undamped strings absorb energy from the notes you play and ring back at their own pitches — the shimmer no sampler reproduces, drawn on the GUI's keyboard as it happens.",
+  },
+  {
+    k: "Noises",
+    t: "Key thumps, hammer knock",
+    d: "Short recorded or synthesised noise excitations — key, hammer, damper, pedal — feed the model as inputs. They excite the strings and the soundboard; they never replace them.",
+  },
+  {
+    k: "The edge",
+    t: "Phantom partials, nonlinear tails",
+    d: "At high amplitudes the string itself goes nonlinear: phantom partials and the slight roughness of a hard-played unison, computed by the same string rather than layered on top.",
+  },
+]
+
+const controls = [
+  ["Tuning", "A4 pitch, keyboard stretch"],
+  ["Strings", "unison detune, decay scale"],
+  ["Hammer", "hardness, strike position"],
+  ["Soundboard & mics", "lid character, virtual mic positions"],
+  ["Resonance & noises", "sympathetic resonance amount, key/hammer/damper noise levels"],
+]
+
+const levels = [
+  ["Ultra", "Every mechanism, full nonlinear strings, coupled hammer", "Offline renders, mixing"],
+  ["High", "Coupled strings and hammer, full sympathy", "Desktop play"],
+  ["Medium", "Precomputed hammer, reduced partials", "Laptops"],
+  ["Low", "Modal cores, trimmed resonance", "Raspberry Pi"],
+]
+
+const budget = [
+  ["Latency", "Zero samples added — or reported honestly to the host"],
+  ["CPU", "Typical pedalled piano music on one core of a current desktop, with headroom"],
+  ["Polyphony", "All 88 keys at once: one state per key, no voice stealing"],
+  ["Sample rates", "44.1, 48, 88.2, 96 kHz and up — correct at each, by construction"],
+]
+---
+
+<Layout
+  title="The piano · Instruments"
+  description="The Instruments piano: a CLAP plugin whose sound comes only from a physical model — stiff lossy strings, a fitted nonlinear hammer, unisons that beat, dampers and pedals, a soundboard, sympathetic resonance — fitted to recordings of a real piano in Julia and run in real time in Rust."
+  path="/instruments/piano"
+>
+  <Nav />
+
+  <main>
+    <!-- ------------------------------------------------------------------ hero -->
+    <section class="hero">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <a class="crumb mono reveal" href={links.home}>← Instruments</a>
+          <h1 class="reveal" style="--d:.05s">
+            One piano,<span class="serif"> every hammer.</span>
+          </h1>
+          <p class="lede reveal" style="--d:.1s">
+            The first instrument of the line-up: a piano whose sound comes <em>only from a physical
+            model</em> — no sample playback of notes. Strings, hammer, dampers, bridge, soundboard
+            and pedals simulated in real time, with every parameter fitted to recordings of a real
+            piano. Touch it softly and it purrs; lean on it and it snarls.
+          </p>
+          <div class="cta reveal" style="--d:.16s">
+            <a class="btn btn--solid" href="#mechanisms">The mechanisms <span class="arrow">→</span></a>
+            <a class="btn" href={links.series}>The piano series</a>
+          </div>
+          <ul class="facts mono reveal" style="--d:.2s">
+            <li>CLAP · VST3 · AU</li>
+            <li>egui editor</li>
+            <li>Spec 001</li>
+          </ul>
+        </div>
+        <figure class="hero-art reveal" style="--d:.1s">
+          <svg viewBox="0 0 560 300" aria-label="A single string seen from the side: the hammer strikes it, two waves travel in opposite directions and reflect at the ends">
+            <g class="w-frame">
+              <rect x="30" y="150" width="500" height="14" rx="3" />
+              <rect x="22" y="96" width="12" height="120" rx="3" />
+              <rect x="526" y="96" width="12" height="120" rx="3" />
+            </g>
+            <line class="w-string" x1="34" y1="102" x2="526" y2="102" />
+            <path class="w-wave" d="M 118 102 q 30 -46 60 0 q 30 46 60 0" />
+            <path class="w-wave w-back" d="M 178 102 q -30 44 -60 0" />
+            <g class="w-hammer">
+              <circle cx="118" cy="72" r="11" />
+              <line x1="118" y1="61" x2="118" y2="18" />
+              <rect x="109" y="8" width="18" height="11" rx="3" />
+            </g>
+            <g class="w-lbl">
+              <text x="34" y="246">agraffe</text>
+              <text x="280" y="246" text-anchor="middle">fitted string: stiffness · losses · inharmonicity</text>
+              <text x="526" y="246" text-anchor="end">bridge → soundboard</text>
+            </g>
+            <path class="w-sb" d="M 40 262 h 480" />
+            <path class="w-sb2" d="M 40 270 q 120 14 240 0 q 120 -14 240 0" />
+          </svg>
+          <figcaption class="mono">
+            One note, from the strike · the hammer's kink splits, travels, reflects and sheds energy into the soundboard
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- --------------------------------------------------------- mechanisms -->
+    <section class="section" id="mechanisms">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow reveal">The mechanisms</span>
+            <h2 class="reveal" style="--d:.05s">Everything a piano does <span class="serif">to make that sound.</span></h2>
+          </div>
+          <p class="lede reveal" style="--d:.1s">
+            A piano is a machine for turning a finger's speed into ringing metal and wood. Each
+            mechanism below is modelled, fitted to measurements of a real instrument, and explained
+            in <a href={links.series}>its own page of the vault</a> — from the ideal string to the
+            room. Together they are the sound; nothing is layered on top.
+          </p>
+        </div>
+        <ul class="features">
+          {mechanisms.map((f, i) => (
+            <li class="feature reveal" style={`--d:${0.03 * (i % 4)}s`}>
+              <span class="feature-k mono">{f.k}</span>
+              <h3>{f.t}</h3>
+              <p>{f.d}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------ controls -->
+    <section class="section" id="controls">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow reveal">The editor</span>
+            <h2 class="reveal" style="--d:.05s">Knobs that move <span class="serif">the physics.</span></h2>
+          </div>
+          <p class="lede reveal" style="--d:.1s">
+            The egui editor groups the model's parameters the way a technician would: tuning, the
+            hammer, the strings, the soundboard and its microphones, the resonance and the noises.
+            A keyboard shows every active key and its damper, so you watch the sympathetic strings
+            light up under the pedal. All settings export to a file and load back — into another
+            project, another host.
+          </p>
+        </div>
+        <div class="table-wrap reveal">
+          <table class="compare">
+            <thead>
+              <tr><th>Group</th><th>Parameters</th></tr>
+            </thead>
+            <tbody>
+              {controls.map(([g, p]) => (
+                <tr><th scope="row">{g}</th><td>{p}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------------- budget -->
+    <section class="section" id="budget">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow reveal">The budget</span>
+            <h2 class="reveal" style="--d:.05s">Real time, <span class="serif">with room to spare.</span></h2>
+          </div>
+          <p class="lede reveal" style="--d:.1s">
+            The audio thread allocates nothing, locks nothing, touches no disk. Four quality levels
+            trade mechanisms for headroom, adapt while you play so nothing drops out, and the
+            offline render can always take the most expensive one.
+          </p>
+        </div>
+        <div class="budget-grid">
+          <div class="reveal">
+            <h3 class="col-h mono">Quality levels</h3>
+            <div class="table-wrap">
+              <table class="compare levels">
+                <thead>
+                  <tr><th>Level</th><th>What runs</th><th>Meant for</th></tr>
+                </thead>
+                <tbody>
+                  {levels.map(([l, w, m]) => (
+                    <tr><th scope="row" class="mono">{l}</th><td>{w}</td><td class="them">{m}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="reveal" style="--d:.08s">
+            <h3 class="col-h mono">Guarantees</h3>
+            <ul class="ticks">
+              {budget.map(([k, v]) => (
+                <li><span><strong>{k}.</strong> {v}</span></li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------- contact -->
+    <section class="cite-band">
+      <div class="wrap cite-grid">
+        <div>
+          <span class="eyebrow reveal">Read the series</span>
+          <h2 class="reveal" style="--d:.05s">Fourteen pages, <span class="serif">one string.</span></h2>
+          <p class="reveal" style="--d:.1s">
+            The piano series in the vault builds the instrument page by page: the ideal string, then
+            losses, stiffness, the hammer, the bridge, unisons, the nonlinear string, dampers and
+            pedals, noises, the room, the fitting, the real-time engine, and the cost of each
+            quality level. The specification itself is the first page.
+          </p>
+          <div class="cta reveal" style="--d:.14s">
+            <a class="btn btn--solid" href={links.spec}>Spec 001 <span class="arrow">→</span></a>
+            <a class="btn" href={links.repo}>Source on GitHub</a>
+          </div>
+        </div>
+        <div class="siblings">
+          <a class="sib reveal" href={links.home} style="--d:.06s">
+            <span class="mono sib-k">Instruments</span>
+            <span class="sib-t">The line-up</span>
+            <span class="sib-d">The piano and the four instruments behind it, all on one Rust engine.</span>
+          </a>
+          <a class="sib reveal" href={links.pipeline} style="--d:.1s">
+            <span class="mono sib-k">Subpage · the pipeline</span>
+            <span class="sib-t">Julia trains, Rust infers</span>
+            <span class="sib-d">How this piano's parameters are fitted, exported and proven equal in both languages.</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>
+
+<style>
+  .hero {
+    padding: clamp(32px, 6vw, 72px) 0 clamp(56px, 8vw, 96px);
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute;
+    inset: -68px 0 0 0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 70% 60% at 65% 40%, #000 20%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 65% 40%, #000 20%, transparent 75%);
+    pointer-events: none;
+  }
+  .hero-grid {
+    position: relative;
+    display: grid;
+    gap: clamp(32px, 5vw, 56px);
+    align-items: center;
+  }
+  @media (min-width: 960px) {
+    .hero-grid {
+      grid-template-columns: 1.05fr 1fr;
+    }
+  }
+  .crumb {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .crumb:hover {
+    color: var(--fg);
+  }
+  h1 {
+    margin-top: 22px;
+    font-size: clamp(44px, 6.5vw, 84px);
+    letter-spacing: -0.05em;
+    line-height: 0.98;
+  }
+  h1 .serif {
+    letter-spacing: -0.03em;
+  }
+  .hero-copy .lede {
+    margin-top: 26px;
+    font-size: clamp(17px, 1.7vw, 20px);
+  }
+  :is(.lede, p) em {
+    font-family: var(--font-serif);
+    font-size: 1.1em;
+  }
+  .lede a {
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .lede a:hover {
+    border-bottom-color: var(--fg);
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 32px;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    list-style: none;
+    padding: 0;
+    margin: 28px 0 0;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .hero-art {
+    margin: 0;
+    width: 100%;
+    color: var(--fg);
+  }
+  .hero-art svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .hero-art figcaption {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .w-frame rect {
+    fill: var(--bg-raised);
+    stroke: var(--line-strong);
+    stroke-width: 1.2;
+  }
+  .w-string {
+    stroke: var(--fg);
+    stroke-width: 2;
+  }
+  .w-wave {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 1.4;
+    stroke-dasharray: 240;
+    animation: w-travel 3.2s var(--ease) infinite;
+  }
+  .w-back {
+    stroke: var(--faint);
+    animation-delay: 0.25s;
+  }
+  @keyframes w-travel {
+    0% {
+      stroke-dashoffset: 240;
+      opacity: 0;
+    }
+    12% {
+      opacity: 1;
+    }
+    70% {
+      opacity: 1;
+    }
+    100% {
+      stroke-dashoffset: 0;
+      opacity: 0;
+    }
+  }
+  .w-hammer {
+    animation: w-strike 3.2s var(--ease) infinite;
+  }
+  .w-hammer circle,
+  .w-hammer rect {
+    fill: var(--invert-bg);
+  }
+  .w-hammer line {
+    stroke: var(--invert-bg);
+    stroke-width: 2;
+  }
+  @keyframes w-strike {
+    0%,
+    38% {
+      transform: translateY(44px) rotate(18deg);
+    }
+    46% {
+      transform: translateY(0) rotate(0deg);
+    }
+    60%,
+    100% {
+      transform: translateY(44px) rotate(18deg);
+    }
+  }
+  .w-lbl text {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    fill: var(--muted);
+  }
+  .w-lbl text[text-anchor="end"] {
+    text-anchor: end;
+  }
+  .w-sb,
+  .w-sb2 {
+    fill: none;
+    stroke: var(--faint);
+    stroke-width: 1.4;
+    stroke-dasharray: 4 5;
+    animation: w-sb 3.2s var(--ease) infinite;
+  }
+  @keyframes w-sb {
+    0%,
+    50% {
+      opacity: 0;
+    }
+    70% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border-top: 1px solid var(--line-strong);
+  }
+  .compare {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .compare th,
+  .compare td {
+    text-align: left;
+    padding: 14px 16px 14px 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .compare thead th {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .compare tbody th {
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .compare td {
+    color: var(--fg);
+    font-size: 15px;
+  }
+  .compare td.them,
+  .compare .them {
+    color: var(--muted);
+  }
+  .levels {
+    min-width: 560px;
+  }
+  .budget-grid {
+    display: grid;
+    gap: 48px;
+  }
+  @media (min-width: 960px) {
+    .budget-grid {
+      grid-template-columns: 1.4fr 1fr;
+      gap: 56px;
+    }
+  }
+  .col-h {
+    margin: 0 0 8px;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .ticks {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+    color: var(--fg-2);
+    font-size: 15px;
+  }
+  .ticks li {
+    display: flex;
+    gap: 14px;
+  }
+  .ticks li::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-top: 0.58em;
+    background: var(--fg);
+    transform: rotate(45deg);
+  }
+  .ticks strong {
+    color: var(--fg);
+  }
+
+  .features {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  @media (min-width: 640px) {
+    .features {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (min-width: 1000px) {
+    .features {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  .feature {
+    background: var(--bg);
+    padding: 24px;
+    transition: background-color 0.3s var(--ease);
+  }
+  .feature:hover {
+    background: var(--bg-raised);
+  }
+  .feature-k {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .feature h3 {
+    margin: 12px 0 8px;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+  }
+  .feature p {
+    margin: 0;
+    color: var(--fg-2);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .cite-band {
+    border-top: 1px solid var(--line);
+    background: var(--bg-sunken);
+    padding: clamp(64px, 9vw, 110px) 0;
+  }
+  .cite-grid {
+    display: grid;
+    gap: 48px;
+  }
+  @media (min-width: 960px) {
+    .cite-grid {
+      grid-template-columns: 1.1fr 1fr;
+      gap: 64px;
+    }
+  }
+  .cite-grid h2 {
+    margin: 18px 0 0;
+    font-size: clamp(30px, 4vw, 46px);
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+  .cite-grid p {
+    margin: 20px 0 0;
+    color: var(--fg-2);
+    max-width: 56ch;
+  }
+  .siblings {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+  }
+  .sib {
+    display: grid;
+    gap: 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    background: var(--bg);
+    transition: border-color 0.3s var(--ease), transform 0.3s var(--ease);
+  }
+  .sib:hover {
+    border-color: var(--line-strong);
+    transform: translateY(-2px);
+  }
+  .sib-k {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .sib-t {
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+  }
+  .sib-d {
+    font-size: 13.5px;
+    color: var(--fg-2);
+    line-height: 1.5;
+  }
+</style>
