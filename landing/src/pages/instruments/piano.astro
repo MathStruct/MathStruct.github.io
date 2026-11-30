@@ -115,30 +115,41 @@ const budget = [
           </ul>
         </div>
         <figure class="hero-art reveal" style="--d:.1s">
-          <svg viewBox="0 0 560 300" aria-label="A single string seen from the side: the hammer strikes it, two waves travel in opposite directions and reflect at the ends">
+          <svg id="ph-svg" viewBox="0 0 560 352" aria-label="A felt hammer strikes a piano string from below: the felt compresses, the string bends, and its ten partials ring and decay each at its own rate, beating against a detuned unison twin, while the soundboard takes energy from the bridge">
             <g class="w-frame">
-              <rect x="30" y="150" width="500" height="14" rx="3" />
-              <rect x="22" y="96" width="12" height="120" rx="3" />
-              <rect x="526" y="96" width="12" height="120" rx="3" />
-            </g>
-            <line class="w-string" x1="34" y1="102" x2="526" y2="102" />
-            <path class="w-wave" d="M 118 102 q 30 -46 60 0 q 30 46 60 0" />
-            <path class="w-wave w-back" d="M 178 102 q -30 44 -60 0" />
-            <g class="w-hammer">
-              <circle cx="118" cy="72" r="11" />
-              <line x1="118" y1="61" x2="118" y2="18" />
-              <rect x="109" y="8" width="18" height="11" rx="3" />
+              <rect x="22" y="70" width="14" height="84" rx="3" />
+              <rect x="524" y="70" width="14" height="84" rx="3" />
             </g>
             <g class="w-lbl">
-              <text x="34" y="246">agraffe</text>
-              <text x="280" y="246" text-anchor="middle">fitted string: stiffness · losses · inharmonicity</text>
-              <text x="526" y="246" text-anchor="end">bridge → soundboard</text>
+              <text x="36" y="62">agraffe</text>
+              <text x="280" y="62" text-anchor="middle">one note, solved as ten partials</text>
+              <text x="524" y="62" text-anchor="end">bridge → soundboard</text>
+              <text x="36" y="336">the hammer strikes ⅙ along the string — the 6th partial has a node there</text>
+              <text x="436" y="336">partials, decaying</text>
             </g>
-            <path class="w-sb" d="M 40 262 h 480" />
-            <path class="w-sb2" d="M 40 270 q 120 14 240 0 q 120 -14 240 0" />
+            <line class="w-strike" x1="118" y1="92" x2="118" y2="146" />
+            <line class="w-rest" x1="36" y1="110" x2="524" y2="110" />
+            <path id="ph-ghost3" class="w-ghost g3" d="" />
+            <path id="ph-ghost2" class="w-ghost g2" d="" />
+            <path id="ph-ghost1" class="w-ghost g1" d="" />
+            <path id="ph-twin" class="w-twin" d="" />
+            <path id="ph-string" class="w-string" d="" />
+            <circle id="ph-flash" class="w-flash" cx="118" cy="110" r="0" />
+            <g id="ph-hammer">
+              <rect class="w-butt" x="160" y="188" width="16" height="16" rx="3" />
+              <line class="w-shank" x1="168" y1="196" x2="118" y2="146" />
+              <ellipse id="ph-felt" class="w-felt" cx="118" cy="146" rx="11" ry="10" />
+            </g>
+            <path id="ph-sb" class="w-sb" d="" />
+            <path id="ph-sb2" class="w-sb2" d="" />
+            <g id="ph-bars">
+              {Array.from({ length: 10 }, (_, i) => (
+                <rect x={436 + i * 9} y="300" width="6" height="0" />
+              ))}
+            </g>
           </svg>
           <figcaption class="mono">
-            One note, from the strike · the hammer's kink splits, travels, reflects and sheds energy into the soundboard
+            The physics of one note, simulated in your browser: the felt compresses against the string, the impulse spreads over the partials, and the unison twin beats against it as both decay
           </figcaption>
         </figure>
       </div>
@@ -280,6 +291,191 @@ const budget = [
   <Footer />
 </Layout>
 
+<script>
+  // The hero figure, made honest: a small modal simulation of a hammer striking a string, drawn
+  // every frame. The string is ten damped, slightly detuned partials; the hammer is a mass with a
+  // nonlinear felt (force ∝ compression^2.2) coupled to the string at the strike point; the
+  // strike lands 1/6 along the string, which silences the 6th partial, as on a real piano. A
+  // detuned twin string is struck with it, so the two beat. Everything runs locally, in this tab.
+  const svg = document.getElementById("ph-svg") as SVGSVGElement | null
+  if (svg) {
+    const X0 = 36
+    const Y0 = 110
+    const L = 488
+    const N = 10
+    const XF = (118 - X0) / L
+    const GAP = 13
+    const DT = 0.0005
+    const SAMPLES = 132
+    const T1 = 0.62
+    const W1 = (2 * Math.PI) / T1
+    const B = 0.0009
+    const om: number[] = []
+    const omT: number[] = []
+    const ga: number[] = []
+    for (let n = 1; n <= N; n++) {
+      om.push(W1 * n * Math.sqrt(1 + B * n * n))
+      omT.push(W1 * n * Math.sqrt(1 + B * n * n) * 1.0045)
+      ga.push(0.5 + 0.14 * n)
+    }
+    const K = 15000
+    const PE = 2.2
+    const G = 0.15
+    const S = 3
+    const LIFT_T = 0.35
+    const vels = [170, 110, 300, 145, 230]
+
+    interface Str {
+      q: number[]
+      v: number[]
+    }
+    const mkStr = (): Str => ({ q: Array(N).fill(0), v: Array(N).fill(0) })
+    const sAt = (s: Str, x: number) => {
+      let y = 0
+      for (let n = 0; n < N; n++) y += s.q[n] * Math.sin((n + 1) * Math.PI * x)
+      return y
+    }
+    const stepStr = (s: Str, omArr: number[], gaArr: number[], F: number, dt: number) => {
+      for (let n = 0; n < N; n++) {
+        const c = Math.sin((n + 1) * Math.PI * XF)
+        const a = -omArr[n] * omArr[n] * s.q[n] - 2 * gaArr[n] * s.v[n] + F * G * c
+        s.v[n] += a * dt
+        s.q[n] += s.v[n] * dt
+      }
+    }
+
+    const s1 = mkStr()
+    const s2 = mkStr()
+    let p = 0
+    let vp = 0
+    let d = 0
+    let mode: "lift" | "approach" | "ring" = "lift"
+    let ringT = 0
+    let liftT = 0
+    let vi = 0
+    let t = 0
+
+    const step = (dt: number) => {
+      if (mode === "lift") {
+        // the key drives the hammer up: a slow, visible rise, then the action throws it
+        p += ((GAP * 0.85) / LIFT_T) * dt
+        liftT += dt
+        d = 0
+        stepStr(s1, om, ga, 0, dt)
+        stepStr(s2, omT, ga, 0, dt)
+        if (liftT >= LIFT_T) {
+          mode = "approach"
+          vp = vels[vi]
+        }
+      } else if (mode === "approach") {
+        d = Math.max(0, p - GAP - Math.min(sAt(s1, XF), sAt(s2, XF)))
+        const F = d > 0 ? K * Math.pow(d, PE) : 0
+        if (F > 0) vp -= F * dt
+        p += vp * dt
+        stepStr(s1, om, ga, F, dt)
+        stepStr(s2, omT, ga, F, dt)
+        if (vp < 0) {
+          mode = "ring"
+          ringT = 0
+        }
+      } else {
+        d = Math.max(0, p - GAP - Math.min(sAt(s1, XF), sAt(s2, XF)))
+        const F = d > 0 ? K * Math.pow(d, PE) : 0
+        stepStr(s1, om, ga, F, dt)
+        stepStr(s2, omT, ga, F, dt)
+        if (p > 0 || vp > 0) {
+          vp -= F * dt + 300 * dt
+          p += vp * dt
+          if (p <= 0) {
+            p = 0
+            vp = 0
+          }
+        }
+        ringT += dt
+        if (ringT > 3.4) {
+          vi = (vi + 1) % vels.length
+          mode = "lift"
+          liftT = 0
+        }
+      }
+      t += dt
+    }
+
+    // ------------------------------------------------------------------ draw
+    const el = <T extends Element>(id: string) => document.getElementById(id) as T
+    const strEl = el<SVGPathElement>("ph-string")
+    const twinEl = el<SVGPathElement>("ph-twin")
+    const ghostEls = [1, 2, 3].map((i) => el<SVGPathElement>(`ph-ghost${i}`))
+    const hammerEl = el<SVGGElement>("ph-hammer")
+    const feltEl = el<SVGEllipseElement>("ph-felt")
+    const flashEl = el<SVGCircleElement>("ph-flash")
+    const sbEl = el<SVGPathElement>("ph-sb")
+    const sb2El = el<SVGPathElement>("ph-sb2")
+    const barEls = Array.from(svg.querySelectorAll<SVGRectElement>("#ph-bars rect"))
+
+    const disp = (raw: number) => 34 * Math.tanh((S * raw) / 34)
+    const path = (s: Str) => {
+      let dstr = ""
+      let maxA = 0
+      for (let i = 0; i <= SAMPLES; i++) {
+        const x = (i / SAMPLES) * L
+        const a = disp(sAt(s, x / L))
+        if (Math.abs(a) > maxA) maxA = Math.abs(a)
+        dstr += `${i ? "L" : "M"}${(X0 + x).toFixed(1)} ${(Y0 - a).toFixed(2)}`
+      }
+      return { dstr, maxA }
+    }
+    const history: string[] = []
+
+    const render = () => {
+      const a1 = path(s1)
+      strEl.setAttribute("d", a1.dstr)
+      twinEl.setAttribute("d", path(s2).dstr)
+      history.push(a1.dstr)
+      if (history.length > 14) history.shift()
+      const moving = a1.maxA > 0.4
+      ghostEls.forEach((g, i) => {
+        const h = history[history.length - 1 - [3, 7, 12][i]]
+        g.setAttribute("d", moving && h ? h : "")
+      })
+      hammerEl.setAttribute("transform", `translate(0 ${(-p * S).toFixed(2)})`)
+      const squash = Math.min(1, d / 1.2)
+      feltEl.setAttribute("ry", (10 * (1 - 0.45 * squash)).toFixed(2))
+      feltEl.setAttribute("rx", (11 + 3 * squash).toFixed(2))
+      flashEl.setAttribute("cy", (Y0 - disp(sAt(s1, XF))).toFixed(2))
+      flashEl.setAttribute("r", d > 0 ? (3 + 2 * squash).toFixed(2) : "0")
+      let energy = 0
+      for (let n = 0; n < N; n++) energy += Math.abs(S * s1.q[n])
+      const bulge = 13 * Math.sin((2 * Math.PI * t) / 1.15) * Math.min(1, energy / 7)
+      sbEl.setAttribute("d", `M 40 262 Q 280 ${(262 + bulge).toFixed(2)} 520 262`)
+      sb2El.setAttribute("d", `M 40 272 Q 280 ${(272 + bulge * 0.5 + 1).toFixed(2)} 520 272`)
+      barEls.forEach((b, n) => {
+        const h = 26 * Math.min(1, Math.abs(S * s1.q[n]) / 13)
+        b.setAttribute("height", h.toFixed(2))
+      })
+    }
+
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
+    if (reduced) {
+      // one drawn moment, 1.7 s after the strike: the string bent, the hammer thrown back
+      while (t < 2.2) step(DT)
+      render()
+    } else {
+      let last = performance.now()
+      const frame = (now: number) => {
+        const dtF = Math.min(0.05, (now - last) / 1000)
+        last = now
+        const n = Math.round(dtF / DT)
+        for (let i = 0; i < n; i++) step(DT)
+        render()
+        requestAnimationFrame(frame)
+      }
+      render()
+      requestAnimationFrame(frame)
+    }
+  }
+</script>
+
 <style>
   .hero {
     padding: clamp(32px, 6vw, 72px) 0 clamp(56px, 8vw, 96px);
@@ -378,61 +574,6 @@ const budget = [
     stroke: var(--line-strong);
     stroke-width: 1.2;
   }
-  .w-string {
-    stroke: var(--fg);
-    stroke-width: 2;
-  }
-  .w-wave {
-    fill: none;
-    stroke: var(--fg);
-    stroke-width: 1.4;
-    stroke-dasharray: 240;
-    animation: w-travel 3.2s var(--ease) infinite;
-  }
-  .w-back {
-    stroke: var(--faint);
-    animation-delay: 0.25s;
-  }
-  @keyframes w-travel {
-    0% {
-      stroke-dashoffset: 240;
-      opacity: 0;
-    }
-    12% {
-      opacity: 1;
-    }
-    70% {
-      opacity: 1;
-    }
-    100% {
-      stroke-dashoffset: 0;
-      opacity: 0;
-    }
-  }
-  .w-hammer {
-    animation: w-strike 3.2s var(--ease) infinite;
-  }
-  .w-hammer circle,
-  .w-hammer rect {
-    fill: var(--invert-bg);
-  }
-  .w-hammer line {
-    stroke: var(--invert-bg);
-    stroke-width: 2;
-  }
-  @keyframes w-strike {
-    0%,
-    38% {
-      transform: translateY(44px) rotate(18deg);
-    }
-    46% {
-      transform: translateY(0) rotate(0deg);
-    }
-    60%,
-    100% {
-      transform: translateY(44px) rotate(18deg);
-    }
-  }
   .w-lbl text {
     font-family: var(--font-mono);
     font-size: 11px;
@@ -441,25 +582,71 @@ const budget = [
   .w-lbl text[text-anchor="end"] {
     text-anchor: end;
   }
+  .w-lbl text[text-anchor="middle"] {
+    text-anchor: middle;
+  }
+  .w-strike {
+    stroke: var(--faint);
+    stroke-width: 1;
+    stroke-dasharray: 2 4;
+  }
+  .w-rest {
+    stroke: var(--faint);
+    stroke-width: 1;
+    stroke-dasharray: 1 5;
+  }
+  .w-ghost {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 1;
+  }
+  .g1 {
+    opacity: 0.3;
+  }
+  .g2 {
+    opacity: 0.15;
+  }
+  .g3 {
+    opacity: 0.07;
+  }
+  .w-twin {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 1.3;
+    opacity: 0.35;
+  }
+  .w-string {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 2;
+  }
+  .w-shank {
+    stroke: var(--invert-bg);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+  .w-felt {
+    fill: var(--invert-bg);
+  }
+  .w-butt {
+    fill: var(--invert-bg);
+  }
+  .w-flash {
+    fill: var(--fg);
+  }
   .w-sb,
   .w-sb2 {
     fill: none;
     stroke: var(--faint);
     stroke-width: 1.4;
     stroke-dasharray: 4 5;
-    animation: w-sb 3.2s var(--ease) infinite;
   }
-  @keyframes w-sb {
-    0%,
-    50% {
-      opacity: 0;
-    }
-    70% {
-      opacity: 1;
-    }
-    100% {
-      opacity: 0;
-    }
+  .w-sb2 {
+    opacity: 0.55;
+  }
+  #ph-bars rect {
+    fill: var(--fg);
+    opacity: 0.85;
   }
 
   .table-wrap {
