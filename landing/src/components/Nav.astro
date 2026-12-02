@@ -6,8 +6,13 @@ import ClefWordmark from "./instruments/ClefWordmark.astro"
 interface Props {
   // the Instruments pages show the wordmark with a G clef in place of the long s
   clef?: boolean
+  // pages with their own translations (the Instruments pages: English and German) name the
+  // other language's copy here; `de` gives the menu German labels (the site's pages it links to
+  // stay English)
+  alternate?: { href: string; label: string; lang: string }
+  de?: boolean
 }
-const { clef = false } = Astro.props
+const { clef = false, alternate, de = false } = Astro.props
 
 // The Chinese pages in src/pages/zh/ mirror the English ones one to one, so the same header
 // serves both: the labels switch, the links gain their /zh/ prefix, and the language switch
@@ -31,19 +36,22 @@ const links = zh
       { href: "/about", label: "About" },
       { href: "/people/", label: "People" },
     ]
-const switchLabel = zh ? "English" : "中文"
+  .map((l, i) => (de ? { ...l, label: ["Projekte", "Ansatz", "Blog", "Über uns", "Personen"][i] } : l))
+const switchLabel = alternate?.label ?? (zh ? "English" : "中文")
+const switchHref = alternate?.href ?? other
+const switchLang = alternate?.lang ?? (zh ? "en" : "zh")
 ---
 
 <header class="nav">
   <div class="wrap nav-inner">
-    <a href={zh ? "/zh/" : "/"} class="brand" aria-label={zh ? "MathStruct，首页" : "MathStruct, home"}>
+    <a href={zh ? "/zh/" : "/"} class="brand" aria-label={zh ? "MathStruct，首页" : de ? "MathStruct, Startseite" : "MathStruct, home"}>
       {clef ? <ClefWordmark height={30} /> : <Wordmark height={30} />}
     </a>
     <nav aria-label="Main">
       <ul>
         {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
         <li class="lang">
-          <a href={other} lang={zh ? "en" : "zh"}>{switchLabel}</a>
+          <a href={switchHref} lang={switchLang}>{switchLabel}</a>
         </li>
       </ul>
     </nav>
@@ -58,12 +66,12 @@ const switchLabel = zh ? "English" : "中文"
       </a>
       <ThemeToggle />
       <details class="menu">
-        <summary aria-label="Menu">
+        <summary aria-label={de ? "Menü" : "Menu"}>
           <span></span><span></span>
         </summary>
         <ul class="menu-panel">
           {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
-          <li><a href={other} lang={zh ? "en" : "zh"}>{switchLabel}</a></li>
+          <li><a href={switchHref} lang={switchLang}>{switchLabel}</a></li>
           <li><a href="https://github.com/MathStruct">GitHub</a></li>
         </ul>
       </details>

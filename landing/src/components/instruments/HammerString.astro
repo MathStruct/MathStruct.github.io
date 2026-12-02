@@ -3,12 +3,27 @@
 // damper and two unison strings, driven by the simulation in src/lib/hammer-sim.ts and drawn
 // every frame. It plays itself (silently) and can be played: "Play soft" / "Play loud" press the
 // key while held, sound the note through Web Audio, and let the damper fall on release.
+import type { Lang } from "../../lib/instruments"
 interface Props {
+  lang?: Lang
   caption?: string
 }
-const {
-  caption = "One key, one hammer, two strings — simulated live in your browser. Press and hold to play; let go and the damper stops the string.",
-} = Astro.props
+const { lang = "en" } = Astro.props
+const de = lang === "de"
+const t = de
+  ? {
+      caption: "Eine Taste, ein Hammer, zwei Saiten — live in Ihrem Browser simuliert. Gedrückt halten zum Spielen; loslassen, und der Dämpfer stoppt die Saite.",
+      aria: "Seitenansicht einer Flügelmechanik: Eine Taste hebt einen Filzhammer, der hochfliegt und zwei Saiten von unten anschlägt, während der Dämpfer darüber angehoben ist; die Saiten schwingen, und beim Loslassen der Taste fällt der Dämpfer zurück und stoppt sie.",
+      damper: "Dämpfer", strings: "Saiten", bridge: "Steg → Resonanzboden", hammer: "Hammer", felt: "Filz über Holz", key: "Taste", overtones: "Obertöne",
+      soft: "Leise spielen", loud: "Laut spielen", hint: "halten: klingt · loslassen: gedämpft",
+    }
+  : {
+      caption: "One key, one hammer, two strings — simulated live in your browser. Press and hold to play; let go and the damper stops the string.",
+      aria: "Side view of a grand piano action: a key lifts a felt hammer, which flies up and strikes two strings from below while the damper above them is lifted; the strings vibrate, and when the key is released the damper falls back and stops them.",
+      damper: "damper", strings: "strings", bridge: "bridge → soundboard", hammer: "hammer", felt: "felt over wood", key: "key", overtones: "overtones",
+      soft: "Play soft", loud: "Play loud", hint: "hold to sustain · release to damp",
+    }
+const caption = Astro.props.caption ?? t.caption
 
 const N = 10
 ---
@@ -18,16 +33,16 @@ const N = 10
     class="hs-svg"
     viewBox="0 0 560 352"
     role="img"
-    aria-label="Side view of a grand piano action: a key lifts a felt hammer, which flies up and strikes two strings from below while the damper above them is lifted; the strings vibrate, and when the key is released the damper falls back and stops them."
+    aria-label={t.aria}
   >
     <g class="hs-lbl" aria-hidden="true">
-      <text x="178" y="62">damper</text>
-      <text x="300" y="98" text-anchor="middle">strings</text>
-      <text x="532" y="88" text-anchor="end">bridge → soundboard</text>
-      <text x="24" y="246">hammer</text>
-      <text x="24" y="259" class="sub">felt over wood</text>
-      <text x="540" y="338" text-anchor="end">key</text>
-      <text x="24" y="288">overtones</text>
+      <text x="178" y="62">{t.damper}</text>
+      <text x="300" y="98" text-anchor="middle">{t.strings}</text>
+      <text x="532" y="88" text-anchor="end">{t.bridge}</text>
+      <text x="24" y="246">{t.hammer}</text>
+      <text x="24" y="259" class="sub">{t.felt}</text>
+      <text x="540" y="338" text-anchor="end">{t.key}</text>
+      <text x="24" y="288">{t.overtones}</text>
     </g>
 
     <!-- frame: agraffe at the left end, bridge at the right -->
@@ -84,9 +99,9 @@ const N = 10
   </svg>
 
   <div class="hs-controls">
-    <button type="button" class="btn hs-play" data-velocity="120">Play soft</button>
-    <button type="button" class="btn hs-play" data-velocity="300">Play loud</button>
-    <span class="hs-hint mono">hold to sustain · release to damp</span>
+    <button type="button" class="btn hs-play" data-velocity="120">{t.soft}</button>
+    <button type="button" class="btn hs-play" data-velocity="300">{t.loud}</button>
+    <span class="hs-hint mono">{t.hint}</span>
   </div>
   <figcaption class="mono">{caption}</figcaption>
 </figure>

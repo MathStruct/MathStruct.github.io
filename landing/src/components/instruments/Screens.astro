@@ -1,25 +1,27 @@
 ---
 // Screenshots of the editor from src/lib/instruments.ts; a slot without an image shows a framed
 // placeholder of the same proportions (720 × 400, the editor's default size).
-import { screens, type Screen } from "../../lib/instruments"
+import { screens, tr, type Lang, type Screen } from "../../lib/instruments"
 interface Props {
   items?: Screen[]
+  lang?: Lang
 }
-const { items = screens } = Astro.props
+const { items = screens, lang = "en" } = Astro.props
+const soon = lang === "de" ? "Bildschirmfoto folgt" : "Screenshot coming soon"
 ---
 
 <div class="screens">
   {items.map((s, i) => (
     <figure class={`shot${i === 0 ? " shot--main" : ""}`}>
       {s.src ? (
-        <img src={s.src} width={s.width} height={s.height} alt={`${s.title}: ${s.caption}`} loading="lazy" decoding="async" />
+        <img src={s.src} width={s.width} height={s.height} alt={`${tr(s.title, lang)}: ${tr(s.caption, lang)}`} loading="lazy" decoding="async" />
       ) : (
-        <div class="shot-empty" role="img" aria-label={`${s.title}: screenshot coming soon`}>
-          <span class="mono">Screenshot coming soon</span>
+        <div class="shot-empty" role="img" aria-label={`${tr(s.title, lang)}: ${soon}`}>
+          <span class="mono">{soon}</span>
         </div>
       )}
       <figcaption>
-        <strong>{s.title}.</strong> {s.caption}
+        <strong>{tr(s.title, lang)}.</strong> {tr(s.caption, lang)}
       </figcaption>
     </figure>
   ))}
