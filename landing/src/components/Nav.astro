@@ -1,6 +1,13 @@
 ---
 import ThemeToggle from "./ThemeToggle.astro"
 import Wordmark from "./Wordmark.astro"
+import ClefWordmark from "./instruments/ClefWordmark.astro"
+
+interface Props {
+  // the Instruments pages show the wordmark with a G clef in place of the long s
+  clef?: boolean
+}
+const { clef = false } = Astro.props
 
 // The Chinese pages in src/pages/zh/ mirror the English ones one to one, so the same header
 // serves both: the labels switch, the links gain their /zh/ prefix, and the language switch
@@ -30,7 +37,7 @@ const switchLabel = zh ? "English" : "中文"
 <header class="nav">
   <div class="wrap nav-inner">
     <a href={zh ? "/zh/" : "/"} class="brand" aria-label={zh ? "MathStruct，首页" : "MathStruct, home"}>
-      <Wordmark height={30} />
+      {clef ? <ClefWordmark height={30} /> : <Wordmark height={30} />}
     </a>
     <nav aria-label="Main">
       <ul>
