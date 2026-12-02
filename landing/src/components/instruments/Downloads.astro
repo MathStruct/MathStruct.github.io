@@ -1,21 +1,29 @@
 ---
 // One card per operating system from src/lib/instruments.ts. Until a release exists the cards
 // say so and link to the releases page, so nobody is sent to a file that is not there.
-import { downloads, release, hosts, links } from "../../lib/instruments"
+import { downloads, release, hosts, links, tr, type Lang } from "../../lib/instruments"
+interface Props {
+  lang?: Lang
+}
+const { lang = "en" } = Astro.props
+const de = lang === "de"
 const ready = Boolean(release.version)
+const hostList = `${hosts.slice(0, -1).join(", ")} ${de ? "oder" : "or"} ${hosts[hosts.length - 1]}`
 ---
 
 <div class="dl">
   <p class="dl-status">
     {ready ? (
-      <>
-        <strong>Version {release.version}</strong>
-        {release.date ? `, released ${release.date}` : ""}. Free and open source.
-      </>
+      de ? (
+        <><strong>Version {release.version}</strong>{release.date ? `, erschienen am ${release.date}` : ""}. Kostenlos und quelloffen.</>
+      ) : (
+        <><strong>Version {release.version}</strong>{release.date ? `, released ${release.date}` : ""}. Free and open source.</>
+      )
     ) : (
       <>
-        <strong>Not available yet.</strong> {release.status.replace(/^Not released yet\.\s*/, "")}{" "}
-        <a href={links.releases}>Watch the releases page</a> to hear when it is out.
+        <strong>{de ? "Noch nicht erhältlich." : "Not available yet."}</strong> {tr(release.status, lang)}{" "}
+        <a href={links.releases}>{de ? "Auf der Release-Seite" : "Watch the releases page"}</a>
+        {de ? " erfahren Sie, wann es so weit ist." : " to hear when it is out."}
       </>
     )}
   </p>
@@ -24,29 +32,30 @@ const ready = Boolean(release.version)
       <li class={`dl-card${d.href ? "" : " dl-card--soon"}`}>
         <div>
           <h3>{d.os}</h3>
-          <p class="dl-needs">{d.needs}</p>
+          <p class="dl-needs">{tr(d.needs, lang)}</p>
           <p class="dl-formats mono">{d.formats.join(" · ")}</p>
         </div>
         {d.href ? (
           <a class="btn btn--solid" href={d.href} download>
-            Download for {d.os}
+            {de ? `Für ${d.os} herunterladen` : `Download for ${d.os}`}
             {d.size ? <span class="mono dl-size">{d.size}</span> : null}
           </a>
         ) : (
-          <span class="btn dl-disabled" aria-disabled="true">Coming soon</span>
+          <span class="btn dl-disabled" aria-disabled="true">{de ? "Folgt bald" : "Coming soon"}</span>
         )}
         <details>
-          <summary>How to install</summary>
+          <summary>{de ? "So installieren Sie es" : "How to install"}</summary>
           <ol>
-            {d.install.map((step) => <li>{step}</li>)}
+            {d.install.map((step) => <li>{tr(step, lang)}</li>)}
           </ol>
         </details>
       </li>
     ))}
   </ul>
   <p class="dl-hosts">
-    Works as a plugin inside a music program such as {hosts.slice(0, -1).join(", ")} or {hosts[hosts.length - 1]}.
-    A standalone app that needs no music program is planned.
+    {de
+      ? `Läuft als Plugin in einem Musikprogramm wie ${hostList}. Eine eigenständige App, die kein Musikprogramm braucht, ist geplant.`
+      : `Works as a plugin inside a music program such as ${hostList}. A standalone app that needs no music program is planned.`}
   </p>
 </div>
 

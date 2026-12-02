@@ -1,0 +1,651 @@
+---
+// The pipeline page, in English (/instruments/pipeline) and German (/de/instruments/pipeline):
+// how Instruments' models are trained in Julia and run in Rust — the model file (safetensors +
+// manifest), golden vectors, sample-rate handling. Facts from the Instruments vault
+// (model-pipeline, ADR-0003/0007). Every text is given in both languages, L(english, german).
+import Layout from "../../layouts/Layout.astro"
+import Nav from "../Nav.astro"
+import Footer from "../Footer.astro"
+import { links as shared, page, type Lang } from "../../lib/instruments"
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const de = lang === "de"
+const L = (en: string, deText: string) => (de ? deText : en)
+
+const links = {
+  home: page(lang),
+  piano: page(lang, "piano"),
+  repo: shared.repo,
+  vault: shared.docs,
+  pipelineNote: `${shared.docs}architecture/model-pipeline`,
+}
+
+const julia = [
+  { t: L("Fitting, not guessing", "Anpassen statt raten"), d: L("Per-note analysis pulls partials, decays and beat rates out of each recorded note; a differentiable model of the instrument is fitted to them with gradient descent — decay curves across the whole keyboard, hammer force per velocity, unison detunes.", "Eine Analyse pro Ton holt Teiltöne, Abklingzeiten und Schwebungsraten aus jeder aufgenommenen Note; ein differenzierbares Modell des Instruments wird per Gradientenabstieg daran angepasst — Abklingkurven über die ganze Tastatur, Hammerkraft je Anschlagstärke, Verstimmung der Chöre.") },
+  { t: "Lux, Zygote, Enzyme", d: L("Explicit parameters as a nested NamedTuple: walked into named tensors on export without a graph trace. Gradients by Zygote or Enzyme; CUDA and Reactant when the fit wants a GPU.", "Explizite Parameter als verschachteltes NamedTuple, beim Export ohne Graph-Trace in benannte Tensoren überführt. Gradienten mit Zygote oder Enzyme; CUDA und Reactant, wenn die Anpassung eine GPU braucht.") },
+  { t: L("The reference recurrence", "Die Referenz-Rekursion"), d: L("Training uses the fast parallel scan; export uses the same per-sample loop Rust will run. Golden vectors come from the recurrence, so scan-vs-recurrence mismatches are caught before Rust is involved.", "Das Training nutzt den schnellen parallelen Scan; der Export dieselbe Schleife pro Sample, die Rust ausführt. Die Golden Vectors stammen aus der Rekursion, so fallen Abweichungen zwischen Scan und Rekursion auf, bevor Rust beteiligt ist.") },
+]
+
+const rust = [
+  { t: L("Hand-written inference", "Handgeschriebene Inferenz"), d: L("No ONNX, no runtime: an SSM at inference is one recurrence per sample plus a few nonlinearities. Hand-written Rust with preallocated f32 arrays is shorter than any runtime integration — and SIMD-vectorises.", "Kein ONNX, keine Laufzeitumgebung: Ein SSM ist bei der Inferenz eine Rekursion pro Sample plus ein paar Nichtlinearitäten. Handgeschriebenes Rust mit vorab angelegten f32-Arrays ist kürzer als jede Runtime-Anbindung — und lässt sich mit SIMD vektorisieren.") },
+  { t: L("Allocation-free, by construction", "Allokationsfrei, per Konstruktion"), d: L("The Processor trait forbids allocation, locks and I/O in event/render. Weights and state are laid out in initialize; the audio thread only multiplies.", "Das Processor-Trait verbietet Allokationen, Locks und I/O in event/render. Gewichte und Zustand werden in initialize angelegt; der Audio-Thread multipliziert nur.") },
+  { t: L("The loader checks everything", "Der Loader prüft alles"), d: L("Tensor names, shapes and dtypes are the contract: the Rust loader verifies every tensor against what the architecture version expects and refuses anything else.", "Tensornamen, Formen und Datentypen sind der Vertrag: Der Rust-Loader prüft jeden Tensor gegen das, was die Architekturversion erwartet, und lehnt alles andere ab.") },
+]
+
+const rates = [
+  { k: "Export", t: L("Continuous time", "Kontinuierliche Zeit"), d: L("Λ, B, C, D and log Δ leave Julia as learned — in continuous time, at the training rate.", "Λ, B, C, D und log Δ verlassen Julia, wie sie gelernt wurden — in kontinuierlicher Zeit, zur Trainingsrate.") },
+  { k: L("Load", "Laden"), t: L("Discretise at the host's rate", "Diskretisieren zur Rate des Hosts"), d: L("In Rust, at initialize: Ā = exp(ΛΔ′), B̄ = Λ⁻¹(Ā − I)B, with Δ′ = Δ · f_train / f_host.", "In Rust, bei initialize: Ā = exp(ΛΔ′), B̄ = Λ⁻¹(Ā − I)B, mit Δ′ = Δ · f_train / f_host.") },
+  { k: L("Result", "Ergebnis"), t: L("Trained at 48, correct at 96", "Trainiert bei 48, korrekt bei 96"), d: L("44.1, 48, 88.2, 96, 192 kHz: the same instrument, not a resampled one. Time constants are physics, not baked into the weights.", "44,1, 48, 88,2, 96, 192 kHz: dasselbe Instrument, kein umgerechnetes. Zeitkonstanten sind Physik und nicht in die Gewichte eingebacken.") },
+]
+
+const handoffCode = de
+  ? `models/piano/1.2.0/
+  manifest.toml      # Architekturname + Version, Hyperparameter, Umgang mit
+                     # Abtastraten, Tensorliste mit Formen, Trainings-Commit,
+                     # Datensatz-Hash, Lizenz + Quellen
+  model.safetensors  # alle Gewichte, f32, little-endian, benannt "layers.0.A_log"
+  golden.safetensors # Eingaben und erwartete Ausgaben für die Paritätstests
+  LICENSE
+  ATTRIBUTION.md     # die Daten, aus denen dieses Klavier gewonnen ist`
+  : `models/piano/1.2.0/
+  manifest.toml      # architecture name + version, hyperparameters, sample-rate
+                     # handling, tensor list with shapes, training commit,
+                     # dataset hash, licence + sources
+  model.safetensors  # all weights, f32, little-endian, named "layers.0.A_log"
+  golden.safetensors # inputs and expected outputs, for the parity tests
+  LICENSE
+  ATTRIBUTION.md     # the data this piano was fitted from, named on the box`
+
+const guarantees = [
+  L("Golden vectors: the same inputs pushed through Julia and through Rust give the same outputs, bit for bit, in CI", "Golden Vectors: Dieselben Eingaben durch Julia und durch Rust ergeben dieselben Ausgaben, Bit für Bit, in der CI"),
+  L("The column-major/row-major seam is tested against the raw bytes of hand-checked matrices", "Die Naht zwischen spalten- und zeilenweiser Speicherung wird gegen die Rohbytes von Hand geprüfter Matrizen getestet"),
+  L("A model file without licence and sources is refused at export time", "Eine Modelldatei ohne Lizenz und Quellen wird schon beim Export abgelehnt"),
+  L("Sample-rate correctness by construction: continuous parameters, discretised at load", "Korrekte Abtastraten per Konstruktion: kontinuierliche Parameter, beim Laden diskretisiert"),
+  L("clap-validator runs over every bundled plugin before it ships", "clap-validator prüft jedes gebündelte Plugin, bevor es ausgeliefert wird"),
+  L("The in-process CLAP host exercises the plugin in tests: params, state, ports, GUI", "Ein CLAP-Host im Testprozess prüft das Plugin: Parameter, Zustand, Ports, GUI"),
+]
+---
+
+<Layout
+  title={L("Julia trains, Rust infers · Instruments", "Julia trainiert, Rust spielt · Instruments")}
+  description={L(
+    "How Instruments' models cross from Julia to Rust: one model file — safetensors plus a manifest — written by Julia, checked by Rust, proven equal by golden test vectors; continuous-time parameters discretised at the host's sample rate; an audio thread that allocates nothing.",
+    "Wie die Modelle von Instruments von Julia nach Rust gelangen: eine Modelldatei — safetensors plus Manifest —, von Julia geschrieben, von Rust geprüft, durch Golden-Testvektoren als gleich bewiesen; zeitkontinuierliche Parameter, zur Abtastrate des Hosts diskretisiert; ein Audio-Thread, der nichts alloziert.",
+  )}
+  path={page(lang, "pipeline")}
+  lang={lang}
+>
+  <Nav clef de={de} alternate={de ? { href: page("en", "pipeline"), label: "English", lang: "en" } : { href: page("de", "pipeline"), label: "Deutsch", lang: "de" }} />
+
+  <main>
+    <!-- ------------------------------------------------------------------ hero -->
+    <section class="hero">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <a class="crumb mono reveal" href={links.home}>← Instruments</a>
+          <h1 class="reveal" style="--d:.05s">
+            {L("Julia trains,", "Julia trainiert,")}<br /><span class="serif">{L("Rust infers.", "Rust spielt.")}</span>
+          </h1>
+          <p class="lede reveal" style="--d:.1s" set:html={L(
+            "The model is <em>defined twice</em> — once in Julia for training, once in Rust for real-time inference — and the two are kept equal by a file format and tests, not by a shared runtime. Julia writes a model file; Rust reads it, checks every tensor against the contract, and runs it on the audio thread.",
+            "Das Modell ist <em>zweimal definiert</em> — einmal in Julia fürs Training, einmal in Rust für die Echtzeit — und beide werden durch ein Dateiformat und Tests gleich gehalten, nicht durch eine gemeinsame Laufzeitumgebung. Julia schreibt eine Modelldatei; Rust liest sie, prüft jeden Tensor gegen den Vertrag und führt sie im Audio-Thread aus.",
+          )} />
+          <div class="cta reveal" style="--d:.16s">
+            <a class="btn btn--solid" href="#handoff">{L("The hand-off", "Die Übergabe")} <span class="arrow">→</span></a>
+            <a class="btn" href={links.pipelineNote}>{L("In the documentation", "In der Dokumentation")}</a>
+          </div>
+          <ul class="facts mono reveal" style="--d:.2s">
+            <li>safetensors + manifest.toml</li>
+            <li>golden vectors</li>
+            <li>{L("no runtime, no allocations", "keine Runtime, keine Allokationen")}</li>
+          </ul>
+        </div>
+        <figure class="hero-art reveal" style="--d:.1s">
+          <svg viewBox="0 0 560 380" aria-label={L("Julia on the left writes a model file; the file crosses a dashed line; Rust on the right reads it and runs the audio thread; golden vectors arc over the top to prove both agree", "Links schreibt Julia eine Modelldatei; die Datei wandert hinüber; rechts liest Rust sie und betreibt den Audio-Thread; Golden Vectors spannen sich darüber und beweisen, dass beide übereinstimmen")}>
+            <g class="p-side">
+              <rect x="30" y="60" width="170" height="250" rx="14" />
+              <text class="p-k" x="115" y="92" text-anchor="middle">Julia</text>
+              <text class="p-s" x="115" y="118" text-anchor="middle">{L("fit · train", "anpassen · trainieren")}</text>
+              <text class="p-s" x="115" y="140" text-anchor="middle">{L("parallel scans", "parallele Scans")}</text>
+              <text class="p-s" x="115" y="162" text-anchor="middle">export</text>
+            </g>
+            <g class="p-side">
+              <rect x="360" y="60" width="170" height="250" rx="14" />
+              <text class="p-k" x="445" y="92" text-anchor="middle">Rust</text>
+              <text class="p-s" x="445" y="118" text-anchor="middle">{L("load · check", "laden · prüfen")}</text>
+              <text class="p-s" x="445" y="140" text-anchor="middle">{L("per-sample recurrence", "Rekursion pro Sample")}</text>
+              <text class="p-s" x="445" y="162" text-anchor="middle">{L("audio thread", "Audio-Thread")}</text>
+            </g>
+            <g class="p-file">
+              <rect x="235" y="150" width="90" height="64" rx="8" />
+              <text class="p-f" x="280" y="178" text-anchor="middle">{L("model", "Modell-")}</text>
+              <text class="p-f" x="280" y="196" text-anchor="middle">{L("file", "datei")}</text>
+            </g>
+            <path class="p-flow" d="M 200 182 h 32" />
+            <path class="p-flow" d="M 328 182 h 32" />
+            <path class="p-gold" d="M 200 130 q 80 -90 160 0" />
+            <text class="p-gold-t" x="280" y="62" text-anchor="middle">{L("golden vectors · parity in CI", "Golden Vectors · Parität in der CI")}</text>
+            <g class="p-out">
+              <text class="p-s" x="445" y="238" text-anchor="middle">DAW ← CLAP</text>
+              <text class="p-s" x="445" y="260" text-anchor="middle">{L("48 kHz · 128 samples", "48 kHz · 128 Samples")}</text>
+            </g>
+          </svg>
+          <figcaption class="mono">
+            {L("Two languages, one contract · at runtime they share nothing but the file — and the proof that they agree", "Zwei Sprachen, ein Vertrag · zur Laufzeit teilen sie nur die Datei — und den Beweis, dass sie übereinstimmen")}
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------- handoff -->
+    <section class="section" id="handoff">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow reveal">{L("The hand-off", "Die Übergabe")}</span>
+            <h2 class="reveal" style="--d:.05s">{L("One file, ", "Eine Datei, ")}<span class="serif">{L("checked both ways.", "von beiden Seiten geprüft.")}</span></h2>
+          </div>
+          <p class="lede reveal" style="--d:.1s">
+            {L(
+              "safetensors: a JSON header plus raw tensor bytes — no pickle, no code execution, memory-mappable. The manifest beside it carries the architecture version, the hyperparameters, the training commit, the dataset hash, and the licence and sources of the data the model was fitted from. Every version of this shape is on disk in the repository:",
+              "safetensors: ein JSON-Header plus rohe Tensorbytes — kein Pickle, keine Codeausführung, per Memory-Map ladbar. Das Manifest daneben enthält die Architekturversion, die Hyperparameter, den Trainings-Commit, den Datensatz-Hash sowie Lizenz und Quellen der Daten, aus denen das Modell gewonnen wurde. Jede Version liegt in dieser Form im Repository:",
+            )}
+          </p>
+        </div>
+        <div class="handoff-grid">
+          <figure class="code reveal">
+            <figcaption class="mono">models/&lt;instrument&gt;/&lt;version&gt;/</figcaption>
+            <pre><code>{handoffCode}</code></pre>
+          </figure>
+          <div class="reveal" style="--d:.08s">
+            <h3 class="col-h mono">{L("The contract", "Der Vertrag")}</h3>
+            <ul class="ticks">
+              {de ? (
+                <>
+                  <li><span><strong>Namen und Formen.</strong> Vorhandensein, Form und Datentyp jedes Tensors werden gegen die Erwartung der Architekturversion geprüft — alles andere wird beim Laden abgelehnt.</span></li>
+                  <li><span><strong>Versioniert.</strong> Das Manifest nennt die Architekturversion; eine Änderung in Rust, die Ausgaben ändert, erhöht sie.</span></li>
+                  <li><span><strong>Index-kompatibel.</strong> Ein <code class="mono">A[i, j]</code> in Julia ist <code class="mono">A[i-1][j-1]</code> in Rust — die Form bleibt, die Bytes werden umsortiert, getestet an von Hand geprüften Matrizen.</span></li>
+                  <li><span><strong>Lizenziert.</strong> Der Export lehnt ein Manifest ohne Lizenz und Quellen ab; die Quellenangabe wird mit dem Modell ausgeliefert.</span></li>
+                </>
+              ) : (
+                <>
+                  <li><span><strong>Names and shapes.</strong> Every tensor's presence, shape and dtype is checked against what the architecture version expects — anything else is refused at load.</span></li>
+                  <li><span><strong>Versioned.</strong> The manifest names the architecture version; a Rust change that changes outputs bumps it.</span></li>
+                  <li><span><strong>Index-compatible.</strong> A Julia <code class="mono">A[i, j]</code> is <code class="mono">A[i-1][j-1]</code> in Rust — the shape is kept, the bytes permuted, tested against hand-checked matrices.</span></li>
+                  <li><span><strong>Licensed.</strong> Export refuses a manifest without licence and sources; attribution ships with the model.</span></li>
+                </>
+              )}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------ the sides -->
+    <section class="section" id="sides">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow reveal">{L("The two sides", "Die zwei Seiten")}</span>
+            <h2 class="reveal" style="--d:.05s">{L("Built for its job, ", "Für ihre Aufgabe gebaut, ")}<span class="serif">{L("on both ends.", "an beiden Enden.")}</span></h2>
+          </div>
+          <p class="lede reveal" style="--d:.1s">
+            {L(
+              "Julia gets the tools that make fitting pleasant — autodiff, GPU, a REPL. Rust gets the obligations of real time — no allocation, no locks, no surprises. Neither drags the other's world across the seam.",
+              "Julia bekommt die Werkzeuge, die das Anpassen angenehm machen — Autodiff, GPU, eine REPL. Rust bekommt die Pflichten der Echtzeit — keine Allokation, keine Locks, keine Überraschungen. Keine Seite zieht die Welt der anderen über die Naht.",
+            )}
+          </p>
+        </div>
+        <div class="sides-grid">
+          <div class="side reveal">
+            <h3 class="col-h mono">Julia · training/</h3>
+            {julia.map((f, i) => (
+              <div class="side-item" style={`--d:${0.04 * i}s`}>
+                <h4>{f.t}</h4>
+                <p>{f.d}</p>
+              </div>
+            ))}
+          </div>
+          <div class="side reveal" style="--d:.06s">
+            <h3 class="col-h mono">Rust · crates/dsp</h3>
+            {rust.map((f, i) => (
+              <div class="side-item" style={`--d:${0.04 * i}s`}>
+                <h4>{f.t}</h4>
+                <p>{f.d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- -------------------------------------------------------------- rates -->
+    <section class="section" id="sample-rates">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow reveal">{L("Sample rates", "Abtastraten")}</span>
+            <h2 class="reveal" style="--d:.05s">{L("Physics has no sample rate — ", "Physik hat keine Abtastrate — ")}<span class="serif">{L("so it travels without one.", "also reist sie ohne.")}</span></h2>
+          </div>
+          <p class="lede reveal" style="--d:.1s">
+            {L(
+              "A model trained at 48 kHz and run at 96 kHz is wrong unless its time constants are rescaled. Continuous-time state-space models solve this at the root: what is exported is continuous, and the discrete step happens where the host's rate is known.",
+              "Ein Modell, das bei 48 kHz trainiert und bei 96 kHz ausgeführt wird, ist falsch, wenn seine Zeitkonstanten nicht umgerechnet werden. Zeitkontinuierliche Zustandsraummodelle lösen das an der Wurzel: Exportiert wird kontinuierlich, und der diskrete Schritt geschieht dort, wo die Rate des Hosts bekannt ist.",
+            )}
+          </p>
+        </div>
+        <ol class="rates">
+          {rates.map((r, i) => (
+            <li class="reveal" style={`--d:${0.05 * i}s`}>
+              <span class="rate-k mono">{r.k}</span>
+              <h3>{r.t}</h3>
+              <p class="mono-sm mono">{r.d}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <!-- --------------------------------------------------------- guarantees -->
+    <section class="section" id="proof">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow reveal">{L("The proof", "Der Beweis")}</span>
+            <h2 class="reveal" style="--d:.05s">{L("Two languages agree ", "Zwei Sprachen stimmen überein, ")}<span class="serif">{L("because they are made to.", "weil sie es müssen.")}</span></h2>
+          </div>
+          <p class="lede reveal" style="--d:.1s">
+            {L("Nothing about the parity is hoped for. Each of these is a test that runs before anything ships.", "Auf die Übereinstimmung wird nicht gehofft. Jeder dieser Punkte ist ein Test, der läuft, bevor etwas ausgeliefert wird.")}
+          </p>
+        </div>
+        <ul class="ticks wide reveal">
+          {guarantees.map((g) => (
+            <li><span>{g}</span></li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------- contact -->
+    <section class="cite-band">
+      <div class="wrap cite-grid">
+        <div>
+          <span class="eyebrow reveal">{L("Go deeper", "Tiefer einsteigen")}</span>
+          <h2 class="reveal" style="--d:.05s">{L("The decisions, ", "Die Entscheidungen, ")}<span class="serif">{L("with their reasons.", "mit ihren Gründen.")}</span></h2>
+          <p class="reveal" style="--d:.1s">
+            {L(
+              "Every choice above is an architecture decision record in the documentation — CLAP first with clack, the DSP core free of plugin types, Julia trains and Rust infers over safetensors, egui for the editor, licences named on every model — each with the options it beat.",
+              "Jede Entscheidung oben ist als Architecture Decision Record in der Dokumentation festgehalten — CLAP zuerst mit clack, ein DSP-Kern ohne Plugin-Typen, Julia trainiert und Rust spielt über safetensors, egui für das Fenster, Lizenzen an jedem Modell — jeweils mit den Alternativen, die sie verdrängt hat. Die Dokumentation ist auf Englisch.",
+            )}
+          </p>
+          <div class="cta reveal" style="--d:.14s">
+            <a class="btn btn--solid" href={links.vault}>{L("Open the documentation", "Zur Dokumentation")} <span class="arrow">→</span></a>
+            <a class="btn" href={links.repo}>{L("Source on GitHub", "Quellcode auf GitHub")}</a>
+          </div>
+        </div>
+        <div class="siblings">
+          <a class="sib reveal" href={links.home} style="--d:.06s">
+            <span class="mono sib-k">Instruments</span>
+            <span class="sib-t">{L("The line-up", "Die Instrumente")}</span>
+            <span class="sib-d">{L("The engine this pipeline feeds: a piano now, four instruments behind it.", "Die Engine, die diese Pipeline speist: jetzt ein Klavier, vier Instrumente dahinter.")}</span>
+          </a>
+          <a class="sib reveal" href={links.piano} style="--d:.1s">
+            <span class="mono sib-k">{L("The first instrument", "Das erste Instrument")}</span>
+            <span class="sib-t">{L("The piano", "Das Klavier")}</span>
+            <span class="sib-d">{L("Listen to it, see its window, and see what it does today and what comes next.", "Anhören, sein Fenster ansehen, und sehen, was es heute kann und was als Nächstes kommt.")}</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>
+
+<style>
+  .hero {
+    padding: clamp(32px, 6vw, 72px) 0 clamp(56px, 8vw, 96px);
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute;
+    inset: -68px 0 0 0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 70% 60% at 65% 40%, #000 20%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 65% 40%, #000 20%, transparent 75%);
+    pointer-events: none;
+  }
+  .hero-grid {
+    position: relative;
+    display: grid;
+    gap: clamp(32px, 5vw, 56px);
+    align-items: center;
+  }
+  @media (min-width: 960px) {
+    .hero-grid {
+      grid-template-columns: 1.05fr 1fr;
+    }
+  }
+  .crumb {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .crumb:hover {
+    color: var(--fg);
+  }
+  h1 {
+    margin-top: 22px;
+    font-size: clamp(44px, 6.5vw, 84px);
+    letter-spacing: -0.05em;
+    line-height: 0.98;
+  }
+  h1 .serif {
+    letter-spacing: -0.03em;
+  }
+  .hero-copy .lede {
+    margin-top: 26px;
+    font-size: clamp(17px, 1.7vw, 20px);
+  }
+  :is(.lede, p) :global(em) {
+    font-family: var(--font-serif);
+    font-size: 1.1em;
+  }
+  .lede :global(a) {
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .lede :global(a:hover) {
+    border-bottom-color: var(--fg);
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 32px;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    list-style: none;
+    padding: 0;
+    margin: 28px 0 0;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .hero-art {
+    margin: 0;
+    width: 100%;
+    color: var(--fg);
+  }
+  .hero-art svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .hero-art figcaption {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .p-side rect {
+    fill: var(--bg-raised);
+    stroke: var(--line-strong);
+    stroke-width: 1.2;
+  }
+  .p-k {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 30px;
+    fill: var(--fg);
+  }
+  .p-s,
+  .p-f,
+  .p-gold-t {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    fill: var(--muted);
+  }
+  .p-file rect {
+    fill: var(--invert-bg);
+    stroke: var(--invert-bg);
+  }
+  .p-f {
+    fill: var(--invert-fg);
+  }
+  .p-flow {
+    stroke: var(--fg);
+    stroke-width: 1.6;
+    stroke-dasharray: 3 6;
+    animation: pf 1.4s linear infinite;
+  }
+  @keyframes pf {
+    to {
+      stroke-dashoffset: -18;
+    }
+  }
+  .p-gold {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 1.3;
+    stroke-dasharray: 5 5;
+  }
+  .p-gold-t {
+    font-size: 11px;
+  }
+
+  .handoff-grid {
+    display: grid;
+    gap: 40px;
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .handoff-grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 56px;
+    }
+  }
+  .code {
+    margin: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--bg-raised);
+    overflow: hidden;
+  }
+  .code figcaption {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .code pre {
+    margin: 0;
+    padding: 20px;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .col-h {
+    margin: 0 0 8px;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .ticks {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+    color: var(--fg-2);
+    font-size: 15px;
+  }
+  .ticks li {
+    display: flex;
+    gap: 14px;
+  }
+  .ticks li::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-top: 0.58em;
+    background: var(--fg);
+    transform: rotate(45deg);
+  }
+  .ticks strong {
+    color: var(--fg);
+  }
+  .ticks.wide {
+    max-width: 860px;
+    gap: 18px;
+  }
+
+  .sides-grid {
+    display: grid;
+    gap: 24px;
+  }
+  @media (min-width: 960px) {
+    .sides-grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+    }
+  }
+  .side {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px;
+    background: var(--bg);
+  }
+  .side-item h4 {
+    margin: 20px 0 6px;
+    font-size: 16px;
+    letter-spacing: -0.01em;
+  }
+  .side-item:first-of-type h4 {
+    margin-top: 4px;
+  }
+  .side-item p {
+    margin: 0;
+    color: var(--fg-2);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .rates {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 16px;
+  }
+  @media (min-width: 860px) {
+    .rates {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .rates li {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px;
+    background: var(--bg);
+    transition: border-color 0.3s var(--ease), background-color 0.3s var(--ease);
+  }
+  .rates li:hover {
+    border-color: var(--line-strong);
+    background: var(--bg-raised);
+  }
+  .rate-k {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .rates h3 {
+    margin: 12px 0 8px;
+    font-size: 19px;
+    letter-spacing: -0.02em;
+  }
+  .rates p {
+    margin: 0;
+    color: var(--fg-2);
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+
+  .cite-band {
+    border-top: 1px solid var(--line);
+    background: var(--bg-sunken);
+    padding: clamp(64px, 9vw, 110px) 0;
+  }
+  .cite-grid {
+    display: grid;
+    gap: 48px;
+  }
+  @media (min-width: 960px) {
+    .cite-grid {
+      grid-template-columns: 1.1fr 1fr;
+      gap: 64px;
+    }
+  }
+  .cite-grid h2 {
+    margin: 18px 0 0;
+    font-size: clamp(30px, 4vw, 46px);
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+  .cite-grid p {
+    margin: 20px 0 0;
+    color: var(--fg-2);
+    max-width: 56ch;
+  }
+  .siblings {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+  }
+  .sib {
+    display: grid;
+    gap: 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    background: var(--bg);
+    transition: border-color 0.3s var(--ease), transform 0.3s var(--ease);
+  }
+  .sib:hover {
+    border-color: var(--line-strong);
+    transform: translateY(-2px);
+  }
+  .sib-k {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .sib-t {
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+  }
+  .sib-d {
+    font-size: 13.5px;
+    color: var(--fg-2);
+    line-height: 1.5;
+  }
+</style>

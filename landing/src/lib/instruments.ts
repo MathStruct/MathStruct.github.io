@@ -1,7 +1,16 @@
 // Everything on the /instruments pages that will change as the project ships: links, the
 // sound samples, the editor screenshots and the downloads. The pages and the components in
 // src/components/instruments/ only read this file, so adding a recording, a screenshot or a
-// release means editing one list here — no markup.
+// release means editing one list here — no markup. The pages exist in English (/instruments/)
+// and German (/de/instruments/); every text a visitor reads is given in both (`T`).
+
+export type Lang = "en" | "de"
+export type T = { en: string; de: string }
+export const tr = (t: T | string, lang: Lang) => (typeof t === "string" ? t : t[lang])
+
+/** The address of an Instruments page in the given language ("" is the overview). */
+export const page = (lang: Lang, sub: "" | "piano" | "pipeline" = "") =>
+  `${lang === "de" ? "/de" : ""}/instruments${sub ? `/${sub}` : "/"}`
 
 const REPO = "https://github.com/MathStruct/Instruments"
 const VAULT = "https://mathstruct.org/Instruments/"
@@ -29,8 +38,8 @@ export const links = {
 // A sample is either ready (has `src`) or a slot that shows as "coming". `kind` says what the
 // listener hears, so a work-in-progress render is never mistaken for the finished instrument.
 export interface Sample {
-  title: string
-  note: string // one plain sentence: what to listen for
+  title: T
+  note: T // one plain sentence: what to listen for
   length?: string
   src?: string // an audio file URL (ogg, mp3, m4a); absent = placeholder
   kind: "render" | "played" | "comparison"
@@ -39,20 +48,20 @@ export interface Sample {
 // The current renders come from the `listening` branch of the Instruments repository
 // (scripts/publish-demos.sh), so they refresh whenever the piano's sound changes.
 export const samples: Sample[] = [
-  { title: "Satie — Gymnopédie No. 1", note: "Slow, quiet chords: listen to how each one fades.", length: "1:34", src: `${LISTENING}satie-gymnopedie-1.ogg`, kind: "render" },
-  { title: "Chopin — Prelude in E minor, Op. 28 No. 4", note: "A soft melody over repeated left-hand chords, with the pedal.", length: "1:34", src: `${LISTENING}chopin-prelude-op28-4.ogg`, kind: "render" },
-  { title: "Bach — Prelude in C major, BWV 846", note: "Even broken chords across the middle of the keyboard.", length: "1:34", src: `${LISTENING}bach-prelude-c.ogg`, kind: "render" },
-  { title: "Joplin — Maple Leaf Rag", note: "Fast, loud and bright: the hammer working hard.", length: "1:19", src: `${LISTENING}joplin-maple-leaf-rag.ogg`, kind: "render" },
-  { title: "Ballad voicings", note: "Jazz chords with long pedal.", length: "0:57", src: `${LISTENING}ballad.ogg`, kind: "render" },
-  { title: "A pianist plays it", note: "A recording of a real performance on a keyboard, through the plugin.", kind: "played" },
-  { title: "Side by side with the recorded piano", note: "The same notes: the original recording, then the model.", kind: "comparison" },
+  { title: { en: "Satie — Gymnopédie No. 1", de: "Satie — Gymnopédie Nr. 1" }, note: { en: "Slow, quiet chords: listen to how each one fades.", de: "Langsame, leise Akkorde: hören Sie, wie jeder verklingt." }, length: "1:34", src: `${LISTENING}satie-gymnopedie-1.ogg`, kind: "render" },
+  { title: { en: "Chopin — Prelude in E minor, Op. 28 No. 4", de: "Chopin — Prélude e-Moll, op. 28 Nr. 4" }, note: { en: "A soft melody over repeated left-hand chords, with the pedal.", de: "Eine leise Melodie über wiederholten Akkorden der linken Hand, mit Pedal." }, length: "1:34", src: `${LISTENING}chopin-prelude-op28-4.ogg`, kind: "render" },
+  { title: { en: "Bach — Prelude in C major, BWV 846", de: "Bach — Präludium C-Dur, BWV 846" }, note: { en: "Even broken chords across the middle of the keyboard.", de: "Gleichmäßig gebrochene Akkorde in der Mitte der Tastatur." }, length: "1:34", src: `${LISTENING}bach-prelude-c.ogg`, kind: "render" },
+  { title: { en: "Joplin — Maple Leaf Rag", de: "Joplin — Maple Leaf Rag" }, note: { en: "Fast, loud and bright: the hammer working hard.", de: "Schnell, laut und hell: die Hämmer haben viel zu tun." }, length: "1:19", src: `${LISTENING}joplin-maple-leaf-rag.ogg`, kind: "render" },
+  { title: { en: "Ballad voicings", de: "Balladen-Voicings" }, note: { en: "Jazz chords with long pedal.", de: "Jazz-Akkorde mit langem Pedal." }, length: "0:57", src: `${LISTENING}ballad.ogg`, kind: "render" },
+  { title: { en: "A pianist plays it", de: "Live gespielt" }, note: { en: "A recording of a real performance on a keyboard, through the plugin.", de: "Eine echte Darbietung auf einem Keyboard, aufgenommen durch das Plugin." }, kind: "played" },
+  { title: { en: "Side by side with the recorded piano", de: "Im Vergleich mit dem aufgenommenen Flügel" }, note: { en: "The same notes: the original recording, then the model.", de: "Dieselben Töne: erst die Originalaufnahme, dann das Modell." }, kind: "comparison" },
 ]
 
 // --------------------------------------------------------------------- see
 // Screenshots of the editor. `src` is a path under landing/public/; absent = placeholder.
 export interface Screen {
-  title: string
-  caption: string
+  title: T
+  caption: T
   src?: string
   width?: number
   height?: number
@@ -60,14 +69,17 @@ export interface Screen {
 
 export const screens: Screen[] = [
   {
-    title: "The editor today",
-    caption: "Tuning, string sustain and output level; the meters; the 88 keys, which light up as they sound and show which strings are free to ring.",
+    title: { en: "The editor today", de: "Das Fenster heute" },
+    caption: {
+      en: "Tuning, string sustain and output level; the meters; the 88 keys, which light up as they sound and show which strings are free to ring.",
+      de: "Stimmung, Saitensustain und Ausgangspegel; die Pegelanzeigen; die 88 Tasten, die beim Klingen aufleuchten und zeigen, welche Saiten frei schwingen.",
+    },
     src: "/instruments/piano-editor-2026-12.png",
     width: 720,
     height: 400,
   },
-  { title: "Play view", caption: "The redesigned editor: the controls you need while playing, the pedals and the keyboard." },
-  { title: "Edit view", caption: "Choose a note, then one of its strings, and shape its tuning and decay." },
+  { title: { en: "Play view", de: "Spielansicht" }, caption: { en: "The redesigned editor: the controls you need while playing, the pedals and the keyboard.", de: "Das neu gestaltete Fenster: was Sie beim Spielen brauchen, die Pedale und die Tastatur." } },
+  { title: { en: "Edit view", de: "Bearbeitungsansicht" }, caption: { en: "Choose a note, then one of its strings, and shape its tuning and decay.", de: "Wählen Sie einen Ton, dann eine seiner Saiten, und formen Sie Stimmung und Ausklang." } },
 ]
 
 // ---------------------------------------------------------------- download
@@ -75,49 +87,53 @@ export const screens: Screen[] = [
 // card says what to expect. `formats` are the plugin formats that platform's download contains.
 export interface Download {
   os: "Windows" | "macOS" | "Linux"
-  needs: string
+  needs: T
   formats: string[]
   href?: string
   file?: string
   size?: string
-  install: string[] // plain-language steps
+  install: T[] // plain-language steps
 }
 
 export const release = {
   version: undefined as string | undefined, // e.g. "0.1.0" once released
   date: undefined as string | undefined,
-  status: "Not released yet. The piano plays and is being tuned; the first download comes when it has been checked in real music programs on all three systems.",
+  // shown while there is no release
+  status: {
+    en: "The piano plays and is being tuned; the first download comes when it has been checked in real music programs on all three systems.",
+    de: "Das Klavier spielt bereits und wird noch abgestimmt; der erste Download kommt, sobald es in echten Musikprogrammen auf allen drei Systemen geprüft ist.",
+  } as T,
 }
 
 export const downloads: Download[] = [
   {
     os: "Windows",
-    needs: "Windows 10 or 11, 64-bit",
+    needs: { en: "Windows 10 or 11, 64-bit", de: "Windows 10 oder 11, 64 Bit" },
     formats: ["CLAP", "VST3"],
     install: [
-      "Download and unzip the file.",
-      "Copy the plugin into C:\\Program Files\\Common Files\\CLAP (or \\VST3).",
-      "Restart your music program and look for “MathStruct Piano”.",
+      { en: "Download and unzip the file.", de: "Datei herunterladen und entpacken." },
+      { en: "Copy the plugin into C:\\Program Files\\Common Files\\CLAP (or \\VST3).", de: "Das Plugin nach C:\\Program Files\\Common Files\\CLAP (bzw. \\VST3) kopieren; der Explorer zeigt den Ordner als „Programme › Gemeinsame Dateien“." },
+      { en: "Restart your music program and look for “MathStruct Piano”.", de: "Musikprogramm neu starten und nach „MathStruct Piano“ suchen." },
     ],
   },
   {
     os: "macOS",
-    needs: "macOS 12 or later, Apple silicon or Intel",
+    needs: { en: "macOS 12 or later, Apple silicon or Intel", de: "macOS 12 oder neuer, Apple Silicon oder Intel" },
     formats: ["CLAP", "VST3", "AU"],
     install: [
-      "Download and open the file.",
-      "Drag the plugin into the Plug-Ins folder shown in the window.",
-      "Restart your music program and look for “MathStruct Piano”.",
+      { en: "Download and open the file.", de: "Datei herunterladen und öffnen." },
+      { en: "Drag the plugin into the Plug-Ins folder shown in the window.", de: "Das Plugin in den angezeigten Plug-Ins-Ordner ziehen." },
+      { en: "Restart your music program and look for “MathStruct Piano”.", de: "Musikprogramm neu starten und nach „MathStruct Piano“ suchen." },
     ],
   },
   {
     os: "Linux",
-    needs: "64-bit x86, a recent distribution",
+    needs: { en: "64-bit x86, a recent distribution", de: "64-Bit-x86, eine aktuelle Distribution" },
     formats: ["CLAP", "VST3"],
     install: [
-      "Download and unpack the file.",
-      "Copy the plugin into ~/.clap (or ~/.vst3).",
-      "Restart your music program and look for “MathStruct Piano”.",
+      { en: "Download and unpack the file.", de: "Datei herunterladen und entpacken." },
+      { en: "Copy the plugin into ~/.clap (or ~/.vst3).", de: "Das Plugin nach ~/.clap (bzw. ~/.vst3) kopieren." },
+      { en: "Restart your music program and look for “MathStruct Piano”.", de: "Musikprogramm neu starten und nach „MathStruct Piano“ suchen." },
     ],
   },
 ]

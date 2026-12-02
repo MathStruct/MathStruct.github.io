@@ -1,0 +1,602 @@
+---
+// The piano page, in English (/instruments/piano) and German (/de/instruments/piano): the
+// MathStruct Piano written for the people who will play it — what it sounds like, what it looks
+// like, what it does now and what is coming, how to get it — with the engineering one click away
+// in the documentation (the Instruments vault, mathstruct.org/Instruments/). Every text is given
+// in both languages, L(english, german), so the two stay one page. Samples, screenshots and
+// downloads come from src/lib/instruments.ts; edit them there.
+import Layout from "../../layouts/Layout.astro"
+import Nav from "../Nav.astro"
+import Footer from "../Footer.astro"
+import HammerString from "./HammerString.astro"
+import Listen from "./Listen.astro"
+import Screens from "./Screens.astro"
+import Downloads from "./Downloads.astro"
+import { links, page, type Lang } from "../../lib/instruments"
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const de = lang === "de"
+const L = (en: string, deText: string) => (de ? deText : en)
+const home = page(lang)
+const pipeline = page(lang, "pipeline")
+
+// what the piano does, in a player's words; `now` = in the current build
+const parts = [
+  { now: true, k: L("Strings", "Saiten"), t: L("Measured from a real grand", "Von einem echten Flügel gemessen"), d: L("Every note's overtones, their pitch and how long each one rings were measured from recordings of a concert grand, key by key, so the piano keeps the character of that instrument.", "Die Obertöne jedes Tons, ihre Tonhöhe und wie lange jeder nachklingt, wurden aus Aufnahmen eines Konzertflügels gemessen, Taste für Taste. So behält das Klavier den Charakter dieses Instruments.") },
+  { now: true, k: L("Touch", "Anschlag"), t: L("Soft is soft, hard is hard", "Leise ist leise, kräftig ist kräftig"), d: L("How fast you press a key sets how hard the felt hammer meets the strings. The contact lasts a few thousandths of a second, as on a real piano, so notes start without a click.", "Wie schnell Sie eine Taste drücken, bestimmt, wie kräftig der Filzhammer die Saiten trifft. Der Kontakt dauert wenige Tausendstelsekunden, wie bei einem echten Flügel, deshalb beginnen die Töne ohne Klicken.") },
+  { now: true, k: L("Dampers", "Dämpfer"), t: L("Notes stop like a piano's", "Töne enden wie am Flügel"), d: L("Let go of a key and its damper falls onto the strings and stops them within a second or two; the top notes have no damper and ring on, as on the recorded piano.", "Lassen Sie eine Taste los, fällt ihr Dämpfer auf die Saiten und stoppt sie in ein bis zwei Sekunden; die höchsten Töne haben keinen Dämpfer und klingen weiter, wie beim aufgenommenen Flügel.") },
+  { now: true, k: L("Sustain pedal", "Haltepedal"), t: L("Hold the pedal, the notes ring", "Pedal halten, Töne klingen"), d: L("With your keyboard's sustain pedal down the dampers stay up and released notes keep sounding, exactly where the pedal says.", "Solange das Haltepedal Ihres Keyboards getreten ist, bleiben die Dämpfer oben und losgelassene Töne klingen weiter — genau so lange, wie das Pedal es sagt.") },
+  { now: false, k: L("Brighter when loud", "Heller, wenn laut"), t: L("Harder felt, brighter tone", "Härterer Filz, hellerer Klang"), d: L("Piano felt gets stiffer the harder it is struck, so loud notes are brighter as well as louder. Fitted to all sixteen touch levels of the recorded piano.", "Hammerfilz wird umso härter, je kräftiger er anschlägt; laute Töne sind deshalb nicht nur lauter, sondern auch heller. Angepasst an alle sechzehn Anschlagstufen des aufgenommenen Flügels.") },
+  { now: false, k: L("Unisons", "Chöre"), t: L("Two or three strings per note", "Zwei oder drei Saiten pro Ton"), d: L("Most piano notes have two or three strings tuned a hair apart. Their slow beating gives the long notes their living shimmer.", "Die meisten Töne eines Flügels haben zwei oder drei Saiten, minimal gegeneinander verstimmt. Ihre langsame Schwebung gibt langen Tönen ihr lebendiges Schimmern.") },
+  { now: false, k: L("Resonance", "Resonanz"), t: L("Strings that answer", "Saiten, die antworten"), d: L("With the pedal down, the strings you are not playing start to ring along — the halo around pedalled chords. Soft and sostenuto pedals come with it.", "Mit getretenem Pedal schwingen auch die Saiten mit, die Sie nicht spielen — der Hall um gepedalte Akkorde. Mit ihr kommen Leise- und Tonhaltepedal.") },
+  { now: false, k: L("Body & room", "Korpus & Raum"), t: L("Soundboard, lid and microphones", "Resonanzboden, Deckel und Mikrofone"), d: L("The wooden soundboard that gives the piano its body, the lid, and where the microphones stand — chosen by you.", "Der hölzerne Resonanzboden, der dem Flügel seinen Körper gibt, der Deckel, und wo die Mikrofone stehen — von Ihnen gewählt.") },
+]
+
+// what a player can adjust, today and next
+const controls = [
+  { now: true, name: L("Tuning", "Stimmung"), what: L("The pitch of A above middle C, 440 Hz unless you change it — match other instruments or a recording.", "Die Tonhöhe des eingestrichenen A, 440 Hz, wenn Sie nichts ändern — passend zu anderen Instrumenten oder einer Aufnahme.") },
+  { now: true, name: L("String sustain", "Saitensustain"), what: L("How long notes ring, from shorter to longer than the real piano. (Different from the sustain pedal.)", "Wie lange Töne klingen, kürzer oder länger als beim echten Flügel. (Nicht dasselbe wie das Haltepedal.)") },
+  { now: true, name: L("Output level", "Ausgangspegel"), what: L("The volume going into your music program, with meters that warn you before the sound distorts.", "Die Lautstärke, die in Ihr Musikprogramm geht, mit Anzeigen, die warnen, bevor der Klang übersteuert.") },
+  { now: false, name: L("Presets", "Presets"), what: L("Save your settings and load them again, in any project.", "Einstellungen speichern und in jedem Projekt wieder laden.") },
+  { now: false, name: L("Touch and tone", "Anschlag und Klang"), what: L("Hammer hardness, how bright the piano sounds, how much the strings resonate.", "Hammerhärte, wie hell das Klavier klingt, wie stark die Saiten mitschwingen.") },
+  { now: false, name: L("Note by note", "Ton für Ton"), what: L("Pick a note, then one of its strings, and adjust its tuning and how long it rings — like a piano technician.", "Einen Ton wählen, dann eine seiner Saiten, und ihre Stimmung und Klangdauer einstellen — wie ein Klavierstimmer.") },
+]
+
+const faq = [
+  { q: L("What do I need to play it?", "Was brauche ich zum Spielen?"), a: L("A computer, a music program that loads plugins (most do: Bitwig, Reaper, Ardour, FL Studio, Studio One, Logic …), and ideally a MIDI keyboard with a sustain pedal. A standalone app that needs no music program is planned.", "Einen Computer, ein Musikprogramm, das Plugins lädt (die meisten können das: Bitwig, Reaper, Ardour, FL Studio, Studio One, Logic …), und am besten ein MIDI-Keyboard mit Haltepedal. Eine eigenständige App ohne Musikprogramm ist geplant.") },
+  { q: L("What is a plugin, and what do CLAP, VST3 and AU mean?", "Was ist ein Plugin, und was bedeuten CLAP, VST3 und AU?"), a: L("A plugin is an instrument that runs inside your music program. CLAP, VST3 and AU are the three common plugin formats; the download contains the ones your system uses, and your music program picks the one it understands.", "Ein Plugin ist ein Instrument, das in Ihrem Musikprogramm läuft. CLAP, VST3 und AU sind die drei gängigen Plugin-Formate; der Download enthält die, die Ihr System nutzt, und Ihr Musikprogramm wählt das, das es versteht.") },
+  { q: L("Is it a sample library?", "Ist das eine Sample-Bibliothek?"), a: L("No. A sample library plays back recordings of each note. This piano computes its sound while you play, from a physical description of strings, hammer and dampers. It is small to download, every note can be shaped, and notes interact the way they do on a real piano.", "Nein. Eine Sample-Bibliothek spielt Aufnahmen jedes Tons ab. Dieses Klavier berechnet seinen Klang, während Sie spielen, aus einer physikalischen Beschreibung von Saiten, Hammer und Dämpfern. Der Download ist klein, jeder Ton lässt sich formen, und die Töne beeinflussen sich wie bei einem echten Flügel.") },
+  { q: L("Will my computer be fast enough?", "Ist mein Computer schnell genug?"), a: L("It is built to run on one core of an ordinary current computer, with all 88 keys sounding at once. Quality settings for slower machines, down to a Raspberry Pi, are planned.", "Es ist dafür gebaut, auf einem Kern eines gewöhnlichen aktuellen Computers zu laufen, auch mit allen 88 Tasten gleichzeitig. Qualitätsstufen für langsamere Rechner bis hin zum Raspberry Pi sind geplant.") },
+  { q: L("What does it cost?", "Was kostet es?"), a: L("Nothing. It is free and open source (MIT licence). The piano model is fitted from the Salamander Grand Piano recordings by Alexander Holm (CC BY 3.0), credited inside the plugin.", "Nichts. Es ist kostenlos und quelloffen (MIT-Lizenz). Das Klaviermodell ist aus den Salamander-Grand-Piano-Aufnahmen von Alexander Holm (CC BY 3.0) gewonnen, im Plugin genannt.") },
+  { q: L("Where can I report a problem or ask a question?", "Wo melde ich ein Problem oder stelle eine Frage?"), a: L("On the project's GitHub page, under Issues.", "Auf der GitHub-Seite des Projekts, unter „Issues“.") },
+]
+const now = L("Now", "Jetzt")
+const soon = L("Coming", "Kommt")
+---
+
+<Layout
+  title={L("The piano · Instruments", "Das Klavier · Instruments")}
+  description={L(
+    "MathStruct Piano: a free piano plugin whose sound is computed while you play — strings, hammers and dampers measured from a real concert grand. Listen to it, see the editor, and get it for Windows, macOS and Linux.",
+    "MathStruct Piano: ein kostenloses Klavier-Plugin, dessen Klang beim Spielen berechnet wird — Saiten, Hämmer und Dämpfer, gemessen an einem echten Konzertflügel. Anhören, Fenster ansehen, für Windows, macOS und Linux.",
+  )}
+  path={page(lang, "piano")}
+  lang={lang}
+>
+  <Nav clef de={de} alternate={de ? { href: page("en", "piano"), label: "English", lang: "en" } : { href: page("de", "piano"), label: "Deutsch", lang: "de" }} />
+
+  <main>
+    <!-- ------------------------------------------------------------------ hero -->
+    <section class="hero">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <a class="crumb mono reveal" href={home}>← Instruments</a>
+          <h1 class="reveal" style="--d:.05s">
+            {L("A piano that is", "Ein Klavier, das")}<span class="serif">{L(" played, not replayed.", " gespielt wird, nicht abgespielt.")}</span>
+          </h1>
+          <p class="lede reveal" style="--d:.1s" set:html={L(
+            "<strong>MathStruct Piano</strong> does not play back recordings. It <em>computes</em> the sound of hammers, strings and dampers while you play, from measurements of a real concert grand. Touch it softly or hard, hold the pedal, let notes ring into each other: it answers like an instrument, because it is modelled on one.",
+            "<strong>MathStruct Piano</strong> spielt keine Aufnahmen ab. Es <em>berechnet</em> den Klang von Hämmern, Saiten und Dämpfern, während Sie spielen, aus Messungen an einem echten Konzertflügel. Spielen Sie zart oder kräftig, halten Sie das Pedal, lassen Sie Töne ineinander klingen: Es antwortet wie ein Instrument, weil es einem nachgebildet ist.",
+          )} />
+          <div class="cta reveal" style="--d:.16s">
+            <a class="btn btn--solid" href="#listen">{L("Listen", "Anhören")} <span class="arrow">→</span></a>
+            <a class="btn" href="#get">{L("Get the piano", "Zum Download")}</a>
+            <a class="btn" href={links.docs}>{L("Documentation", "Dokumentation")}</a>
+          </div>
+          <ul class="facts mono reveal" style="--d:.2s">
+            <li>{L("Free & open source", "Kostenlos & quelloffen")}</li>
+            <li>Windows · macOS · Linux</li>
+            <li>{L("In development", "In Entwicklung")}</li>
+          </ul>
+        </div>
+        <div class="hero-art reveal" style="--d:.1s">
+          <HammerString lang={lang} />
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------- listen -->
+    <section class="section" id="listen">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow reveal">{L("Listen", "Anhören")}</span>
+            <h2 class="reveal" style="--d:.05s">{L("Hear it ", "Hören Sie ")}<span class="serif">{L("for yourself.", "selbst.")}</span></h2>
+          </div>
+          <p class="lede reveal" style="--d:.1s">
+            {L(
+              "These pieces are played by the plugin from the score, with no recording of a piano in them. They are renders of the piano as it is today — strings and dampers, but not yet the soundboard or the room — and they are refreshed every time the sound improves.",
+              "Diese Stücke spielt das Plugin direkt nach Noten, ohne jede Klavieraufnahme. Sie zeigen das Klavier, wie es heute ist — Saiten und Dämpfer, aber noch ohne Resonanzboden und Raum — und werden jedes Mal erneuert, wenn der Klang besser wird.",
+            )}
+          </p>
+        </div>
+        <div class="reveal"><Listen lang={lang} /></div>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------------------- see -->
+    <section class="section" id="see">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow reveal">{L("See it", "Ansehen")}</span>
+            <h2 class="reveal" style="--d:.05s">{L("One window, ", "Ein Fenster, ")}<span class="serif">{L("every key in view.", "alle Tasten im Blick.")}</span></h2>
+          </div>
+          <p class="lede reveal" style="--d:.1s" set:html={L(
+            "The piano's window shows what the instrument is doing: which keys you hold, which notes are still sounding, which strings are free to ring under the pedal, and how loud it is. A redesign with a <em>Play</em> view and a note-by-note <em>Edit</em> view is under way.",
+            "Das Fenster des Klaviers zeigt, was das Instrument gerade tut: welche Tasten Sie halten, welche Töne noch klingen, welche Saiten unter dem Pedal frei schwingen, und wie laut es ist. Eine Neugestaltung mit einer <em>Spielansicht</em> und einer <em>Bearbeitungsansicht</em> für einzelne Töne ist in Arbeit.",
+          )} />
+        </div>
+        <div class="reveal"><Screens lang={lang} /></div>
+      </div>
+    </section>
+
+    <!-- ----------------------------------------------------------- the parts -->
+    <section class="section" id="inside">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow reveal">{L("What it does", "Was es kann")}</span>
+            <h2 class="reveal" style="--d:.05s">{L("Everything a piano does, ", "Alles, was ein Flügel tut, ")}<span class="serif">{L("one part at a time.", "Teil für Teil.")}</span></h2>
+          </div>
+          <p class="lede reveal" style="--d:.1s" set:html={L(
+            `A piano turns the speed of your finger into ringing strings and wood. We build it the same way, part by part. <strong>Now</strong> marks what is in the piano today; <strong>Coming</strong> is on the way. The <a href="${links.roadmap}">roadmap</a> has the order.`,
+            `Ein Flügel verwandelt die Geschwindigkeit Ihres Fingers in klingende Saiten und Holz. Wir bauen ihn genauso nach, Teil für Teil. <strong>Jetzt</strong> heißt: heute im Klavier; <strong>Kommt</strong> ist unterwegs. Die Reihenfolge steht in der <a href="${links.roadmap}">Roadmap</a>.`,
+          )} />
+        </div>
+        <ul class="features">
+          {parts.map((f, i) => (
+            <li class={`feature reveal${f.now ? "" : " feature--soon"}`} style={`--d:${0.03 * (i % 4)}s`}>
+              <span class="feature-k mono">
+                {f.k} <span class="badge">{f.now ? now : soon}</span>
+              </span>
+              <h3>{f.t}</h3>
+              <p>{f.d}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------ controls -->
+    <section class="section" id="controls">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow reveal">{L("What you can adjust", "Was Sie einstellen können")}</span>
+            <h2 class="reveal" style="--d:.05s">{L("Few knobs, ", "Wenige Regler, ")}<span class="serif">{L("each one real.", "jeder echt.")}</span></h2>
+          </div>
+          <p class="lede reveal" style="--d:.1s">
+            {L(
+              "Every control changes the physics, not an effect on top of it. Your settings are saved with your project; your music program's own controls for the plugin show them too.",
+              "Jeder Regler verändert die Physik, nicht einen Effekt obendrauf. Ihre Einstellungen werden mit dem Projekt gespeichert; die Plugin-Regler Ihres Musikprogramms zeigen sie ebenfalls.",
+            )}
+          </p>
+        </div>
+        <div class="table-wrap reveal">
+          <table class="compare">
+            <thead>
+              <tr><th>{L("Control", "Regler")}</th><th>{L("What it does", "Was er tut")}</th><th></th></tr>
+            </thead>
+            <tbody>
+              {controls.map((c) => (
+                <tr class={c.now ? "" : "soon"}>
+                  <th scope="row">{c.name}</th>
+                  <td>{c.what}</td>
+                  <td class="state mono">{c.now ? now : soon}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------------------- get -->
+    <section class="section" id="get">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow reveal">{L("Get the piano", "Download")}</span>
+            <h2 class="reveal" style="--d:.05s">{L("For Windows, macOS ", "Für Windows, macOS ")}<span class="serif">{L("and Linux.", "und Linux.")}</span></h2>
+          </div>
+          <p class="lede reveal" style="--d:.1s">
+            {L(
+              "One download per system, with the plugin formats that system's music programs use. Installing is copying one file into the right folder.",
+              "Ein Download pro System, mit den Plugin-Formaten, die die Musikprogramme dort verwenden. Installieren heißt: eine Datei in den richtigen Ordner kopieren.",
+            )}
+          </p>
+        </div>
+        <div class="reveal"><Downloads lang={lang} /></div>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------------------- faq -->
+    <section class="section" id="questions">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow reveal">{L("Questions", "Fragen")}</span>
+            <h2 class="reveal" style="--d:.05s">{L("Before you ", "Bevor Sie ")}<span class="serif">{L("play.", "spielen.")}</span></h2>
+          </div>
+        </div>
+        <div class="faq reveal">
+          {faq.map((f) => (
+            <details>
+              <summary>{f.q}</summary>
+              <p>{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------------- documentation -->
+    <section class="cite-band">
+      <div class="wrap cite-grid">
+        <div>
+          <span class="eyebrow reveal">{L("Documentation", "Dokumentation")}</span>
+          <h2 class="reveal" style="--d:.05s">{L("Curious how it works? ", "Neugierig, wie es funktioniert? ")}<span class="serif">{L("It is all written down.", "Alles ist aufgeschrieben.")}</span></h2>
+          <p class="reveal" style="--d:.1s">
+            {L(
+              "The documentation explains the piano from the ground up — fourteen pages from a single vibrating string to the hammer, the pedals and the room — together with the specification, the design decisions and the roadmap. No engineering needed to play it; all of it there if you want to know.",
+              "Die Dokumentation erklärt das Klavier von Grund auf — vierzehn Seiten von einer einzelnen schwingenden Saite bis zu Hammer, Pedalen und Raum — dazu die Spezifikation, die Entwurfsentscheidungen und die Roadmap. Zum Spielen brauchen Sie nichts davon; wer es wissen will, findet alles dort. Die Dokumentation ist auf Englisch.",
+            )}
+          </p>
+          <div class="cta reveal" style="--d:.14s">
+            <a class="btn btn--solid" href={links.docs}>{L("Open the documentation", "Zur Dokumentation")} <span class="arrow">→</span></a>
+            <a class="btn" href={links.series}>{L("How a piano works", "Wie ein Flügel funktioniert")}</a>
+            <a class="btn" href={links.repo}>{L("Source on GitHub", "Quellcode auf GitHub")}</a>
+          </div>
+        </div>
+        <div class="siblings">
+          <a class="sib reveal" href={links.hammer} style="--d:.06s">
+            <span class="mono sib-k">{L("Documentation · the hammer", "Dokumentation · der Hammer")}</span>
+            <span class="sib-t">{L("What happens in that millisecond", "Was in dieser Millisekunde passiert")}</span>
+            <span class="sib-d">{L("The felt, its stiffness and why loud notes sound brighter — the physics behind the animation above.", "Der Filz, seine Härte und warum laute Töne heller klingen — die Physik hinter der Animation oben.")}</span>
+          </a>
+          <a class="sib reveal" href={home} style="--d:.1s">
+            <span class="mono sib-k">Instruments</span>
+            <span class="sib-t">{L("The whole line-up", "Alle Instrumente")}</span>
+            <span class="sib-d">{L("The piano first; an electric piano, a Hammond organ and a pipe organ after it.", "Zuerst das Klavier; danach ein E-Piano, eine Hammondorgel und eine Pfeifenorgel.")}</span>
+          </a>
+          <a class="sib reveal" href={pipeline} style="--d:.14s">
+            <span class="mono sib-k">{L("For the technically curious", "Für technisch Interessierte")}</span>
+            <span class="sib-t">{L("From recordings to a plugin", "Von Aufnahmen zum Plugin")}</span>
+            <span class="sib-d">{L("How the piano's measurements are fitted in Julia and played in Rust.", "Wie die Messungen des Klaviers in Julia angepasst und in Rust gespielt werden.")}</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>
+
+<style>
+  .hero {
+    padding: clamp(32px, 6vw, 72px) 0 clamp(56px, 8vw, 96px);
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute;
+    inset: -68px 0 0 0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 70% 60% at 65% 40%, #000 20%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 65% 40%, #000 20%, transparent 75%);
+    pointer-events: none;
+  }
+  .hero-grid {
+    position: relative;
+    display: grid;
+    gap: clamp(32px, 5vw, 56px);
+    align-items: center;
+  }
+  @media (min-width: 960px) {
+    .hero-grid {
+      grid-template-columns: 1.05fr 1fr;
+    }
+  }
+  .crumb {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .crumb:hover {
+    color: var(--fg);
+  }
+  h1 {
+    margin-top: 22px;
+    font-size: clamp(44px, 6.5vw, 84px);
+    letter-spacing: -0.05em;
+    line-height: 0.98;
+  }
+  h1 .serif {
+    letter-spacing: -0.03em;
+  }
+  .hero-copy .lede {
+    margin-top: 26px;
+    font-size: clamp(17px, 1.7vw, 20px);
+  }
+  :is(.lede, p) :global(em) {
+    font-family: var(--font-serif);
+    font-size: 1.1em;
+  }
+  .lede :global(a) {
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .lede :global(a:hover) {
+    border-bottom-color: var(--fg);
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 32px;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    list-style: none;
+    padding: 0;
+    margin: 28px 0 0;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+
+  .hero-art {
+    width: 100%;
+  }
+  .badge {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  .feature--soon h3,
+  .feature--soon p {
+    color: var(--muted);
+  }
+  .feature--soon .badge {
+    border-style: dashed;
+  }
+  .compare tr.soon th,
+  .compare tr.soon td {
+    color: var(--muted);
+  }
+  .compare .state {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+    text-align: right;
+  }
+  .faq {
+    border-top: 1px solid var(--line-strong);
+    max-width: 820px;
+  }
+  .faq details {
+    border-bottom: 1px solid var(--line);
+    padding: 16px 0;
+  }
+  .faq summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+  }
+  .faq p {
+    margin: 10px 0 0;
+    color: var(--fg-2);
+    max-width: 70ch;
+  }
+  .cite-grid p :global(a) {
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border-top: 1px solid var(--line-strong);
+  }
+  .compare {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .compare th,
+  .compare td {
+    text-align: left;
+    padding: 14px 16px 14px 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .compare thead th {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .compare tbody th {
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .compare td {
+    color: var(--fg);
+    font-size: 15px;
+  }
+  .compare td.them,
+  .compare .them {
+    color: var(--muted);
+  }
+  .levels {
+    min-width: 560px;
+  }
+  .budget-grid {
+    display: grid;
+    gap: 48px;
+  }
+  @media (min-width: 960px) {
+    .budget-grid {
+      grid-template-columns: 1.4fr 1fr;
+      gap: 56px;
+    }
+  }
+  .col-h {
+    margin: 0 0 8px;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .ticks {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+    color: var(--fg-2);
+    font-size: 15px;
+  }
+  .ticks li {
+    display: flex;
+    gap: 14px;
+  }
+  .ticks li::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-top: 0.58em;
+    background: var(--fg);
+    transform: rotate(45deg);
+  }
+  .ticks strong {
+    color: var(--fg);
+  }
+
+  .features {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  @media (min-width: 640px) {
+    .features {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (min-width: 1000px) {
+    .features {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  .feature {
+    background: var(--bg);
+    padding: 24px;
+    transition: background-color 0.3s var(--ease);
+  }
+  .feature:hover {
+    background: var(--bg-raised);
+  }
+  .feature-k {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .feature h3 {
+    margin: 12px 0 8px;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+  }
+  .feature p {
+    margin: 0;
+    color: var(--fg-2);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .cite-band {
+    border-top: 1px solid var(--line);
+    background: var(--bg-sunken);
+    padding: clamp(64px, 9vw, 110px) 0;
+  }
+  .cite-grid {
+    display: grid;
+    gap: 48px;
+  }
+  @media (min-width: 960px) {
+    .cite-grid {
+      grid-template-columns: 1.1fr 1fr;
+      gap: 64px;
+    }
+  }
+  .cite-grid h2 {
+    margin: 18px 0 0;
+    font-size: clamp(30px, 4vw, 46px);
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+  .cite-grid p {
+    margin: 20px 0 0;
+    color: var(--fg-2);
+    max-width: 56ch;
+  }
+  .siblings {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+  }
+  .sib {
+    display: grid;
+    gap: 6px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    background: var(--bg);
+    transition: border-color 0.3s var(--ease), transform 0.3s var(--ease);
+  }
+  .sib:hover {
+    border-color: var(--line-strong);
+    transform: translateY(-2px);
+  }
+  .sib-k {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .sib-t {
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+  }
+  .sib-d {
+    font-size: 13.5px;
+    color: var(--fg-2);
+    line-height: 1.5;
+  }
+</style>

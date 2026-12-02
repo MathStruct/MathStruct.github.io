@@ -1,12 +1,16 @@
 ---
 // Sound samples from src/lib/instruments.ts: a player for each ready sample, a "coming" card for
 // each slot without a file yet.
-import { samples, type Sample } from "../../lib/instruments"
+import { samples, tr, type Lang, type Sample } from "../../lib/instruments"
 interface Props {
   items?: Sample[]
+  lang?: Lang
 }
-const { items = samples } = Astro.props
-const kindLabel = { render: "Rendered by the plugin", played: "Played live", comparison: "Comparison" }
+const { items = samples, lang = "en" } = Astro.props
+const de = lang === "de"
+const kindLabel = de
+  ? { render: "Vom Plugin gespielt", played: "Live gespielt", comparison: "Vergleich" }
+  : { render: "Rendered by the plugin", played: "Played live", comparison: "Comparison" }
 ---
 
 <ul class="listen">
@@ -14,15 +18,15 @@ const kindLabel = { render: "Rendered by the plugin", played: "Played live", com
     <li class={`track${s.src ? "" : " track--soon"}`}>
       <div class="track-head">
         <span class="track-k mono">{kindLabel[s.kind]}{s.length ? ` · ${s.length}` : ""}</span>
-        <h3>{s.title}</h3>
-        <p>{s.note}</p>
+        <h3>{tr(s.title, lang)}</h3>
+        <p>{tr(s.note, lang)}</p>
       </div>
       {s.src ? (
         <audio controls preload="none" src={s.src}>
-          <a href={s.src}>Download the recording</a>
+          <a href={s.src}>{de ? "Aufnahme herunterladen" : "Download the recording"}</a>
         </audio>
       ) : (
-        <span class="soon mono">Coming soon</span>
+        <span class="soon mono">{de ? "Folgt bald" : "Coming soon"}</span>
       )}
     </li>
   ))}
