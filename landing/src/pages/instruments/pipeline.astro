@@ -5,13 +5,14 @@
 import Layout from "../../layouts/Layout.astro"
 import Nav from "../../components/Nav.astro"
 import Footer from "../../components/Footer.astro"
+import { links as shared } from "../../lib/instruments"
 
 const links = {
   home: "/instruments/",
   piano: "/instruments/piano",
-  repo: "https://github.com/DanielBoigk/Instruments",
-  vault: "https://danielboigk.github.io/Instruments/",
-  pipelineNote: "https://danielboigk.github.io/Instruments/architecture/model-pipeline",
+  repo: shared.repo,
+  vault: shared.docs,
+  pipelineNote: `${shared.docs}architecture/model-pipeline`,
 }
 
 const julia = [
@@ -252,7 +253,7 @@ const guarantees = [
             options it beat.
           </p>
           <div class="cta reveal" style="--d:.14s">
-            <a class="btn btn--solid" href={links.vault}>Read the vault <span class="arrow">→</span></a>
+            <a class="btn btn--solid" href={links.vault}>Open the documentation <span class="arrow">→</span></a>
             <a class="btn" href={links.repo}>Source on GitHub</a>
           </div>
         </div>
