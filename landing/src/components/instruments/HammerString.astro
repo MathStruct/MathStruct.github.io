@@ -288,6 +288,9 @@ const N = 10
     const release = () => {
       if (manualUntil !== Infinity) return
       queued = 0
+      // released before the jack escaped: the hammer falls back without a strike, so no sound
+      // is owed; after escapement the strike still comes, and is damped as it sounds
+      if (sim.mode === "lift") manualStrike = false
       sim.release()
       damp(voices)
       voices = []
@@ -304,6 +307,10 @@ const N = 10
         if (e && manualStrike) {
           voices = sound(e.amps1, e.amps2, e.velocity)
           manualStrike = false
+          if (!sim.keyDown) {
+            damp(voices) // the key was let go while the hammer was in flight
+            voices = []
+          }
         }
         if (!autoplay || manualUntil === Infinity) continue
         if (sim.time >= autoRelease) {
