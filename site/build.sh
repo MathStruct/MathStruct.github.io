@@ -51,4 +51,7 @@ if [[ -z "${SKIP_LANDING:-}" ]]; then
   # trailing slash serves a directory index, and the subpages under it are addressed without one
   mkdir -p "$OUT/instruments"
   mv "$OUT/instruments.html" "$OUT/instruments/index.html"
+  # and its German copy (src/pages/de/instruments/index.astro): /de/instruments/
+  mkdir -p "$OUT/de/instruments"
+  mv "$OUT/de/instruments.html" "$OUT/de/instruments/index.html"
 fi
