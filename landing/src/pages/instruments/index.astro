@@ -1,113 +1,44 @@
 ---
-// /instruments: the Instruments page (github.com/DanielBoigk/Instruments) — software instruments
-// as Rust audio plugins, with models trained in Julia and run in Rust on the audio thread. In the
-// style of the project pages in src/pages/projects/. Deliberately not linked from anywhere on
-// the site: it lives at mathstruct.org/instruments/ and is reached by typing that address, so
-// there is no Quartz note in content/ for it either (a note would surface in search and explorer).
+// /instruments: the Instruments project for the people who will play it — what the instruments
+// are, how they sound, what comes when, and where to get them — with the engineering behind a
+// link to the documentation (the Instruments vault at mathstruct.org/Instruments/). Not linked
+// from the rest of the site yet: it lives at mathstruct.org/instruments/ and is reached by typing
+// that address, so there is no Quartz note in content/ for it either. Links, samples, screenshots
+// and downloads come from src/lib/instruments.ts.
 import Layout from "../../layouts/Layout.astro"
 import Nav from "../../components/Nav.astro"
 import Footer from "../../components/Footer.astro"
+import HammerString from "../../components/instruments/HammerString.astro"
+import Listen from "../../components/instruments/Listen.astro"
+import { links, samples, release } from "../../lib/instruments"
 
-const links = {
-  repo: "https://github.com/DanielBoigk/Instruments",
-  vault: "https://danielboigk.github.io/Instruments/",
-  piano: "/instruments/piano",
-  pipeline: "/instruments/pipeline",
-}
-
-// ------------------------------------------------------------- hero picture
-// five strings: the top one is struck by the hammer (see the script below — the figure runs a
-// live modal simulation), the four below it ring sympathetically, driven through the bridge
-const W = 560
-const H = 460
-const strings = [86, 150, 214, 278, 342]
-
-// ---------------------------------------------------------------- the pitch
 const compare: [string, string, string][] = [
-  ["Where the sound comes from", "Hours of recorded notes, pitched and looped", "Strings, hammer, dampers, bridge and soundboard simulated sample by sample"],
-  ["Between two notes", "A crossfade between two recordings", "One continuous instrument: the model is still ringing when the next key falls"],
-  ["The pedals", "A second set of samples, if you are lucky", "Dampers lifting, strings sympathising, half-pedalling on continuous CC64"],
-  ["Tuning, touch, the room", "Fixed at the recording session", "Fitted physical parameters: stretch, hammer hardness, strike point, virtual mics"],
-  ["New behaviour", "Re-record the instrument", "Move a slider: the physics answers, in real time"],
-  ["Fidelity to one real piano", "Whatever the session captured", "Fitted to recordings of a named instrument, with its licence and attribution on the box"],
+  ["Where the sound comes from", "Recordings of every note, played back", "Strings, hammers and dampers, computed while you play"],
+  ["Between two notes", "A jump from one recording to the next", "One instrument: the strings still ring when the next key falls"],
+  ["The pedal", "A second set of recordings, if any", "The dampers really lift; every released note keeps ringing"],
+  ["Shaping the sound", "Fixed at the recording session", "Tuning, sustain and — soon — touch and tone, all real physics"],
+  ["Download size", "Often many gigabytes", "A few megabytes"],
 ]
 
 const steps = [
-  {
-    k: "01 · Record",
-    t: "Real instruments, measured",
-    d: "Recordings of a named instrument, note by note, velocity by velocity, on two microphones. Per-note analysis pulls partials, decays and beat rates out of each sample.",
-  },
-  {
-    k: "02 · Fit",
-    t: "Julia learns the parameters",
-    d: "A differentiable model of the instrument in Julia, fitted to those measurements with gradient descent: decay curves across the whole keyboard, hammer force per velocity, unison detunes.",
-  },
-  {
-    k: "03 · Export",
-    t: "One model file, two languages",
-    d: "safetensors plus a manifest: weights, hyperparameters, licences and sources. Julia writes it, Rust reads it, and golden test vectors prove the two agree to the bit.",
-  },
-  {
-    k: "04 · Play",
-    t: "Rust runs it in real time",
-    d: "Hand-written, allocation-free inference on the audio thread inside a CLAP plugin with an egui editor: 88 keys sounding at once, no voice stealing, no dropouts.",
-  },
+  { k: "01 · Record", t: "A real instrument, measured", d: "Recordings of a real instrument, note by note and from soft to loud, are analysed: which overtones each note has, how long each one rings." },
+  { k: "02 · Fit", t: "A model learns to match it", d: "A physical model of the instrument is adjusted until it sounds like those recordings, across the whole keyboard." },
+  { k: "03 · Check", t: "Two programs, one answer", d: "The fitted model is saved in one file. The research program and the plugin must compute the same sound from it, and a test proves they do." },
+  { k: "04 · Play", t: "In your music program", d: "The plugin computes the sound in real time, all 88 keys at once if you like, without dropouts." },
 ]
 
 const instruments = [
-  {
-    k: "01 · Now",
-    name: "The piano",
-    tag: "Spec 001 — purely physical",
-    d: "Stiff, lossy strings with fitted inharmonicity; a velocity-dependent hammer; unisons that beat; dampers, pedals and sympathetic resonance; a soundboard fitted to the room. Every mechanism explained, every parameter measured.",
-    href: links.piano,
-  },
-  {
-    k: "02",
-    name: "The electric piano",
-    tag: "Spec in the vault",
-    d: "Reeds, pickups and the tine-below-the-strike growl of the electromechanical pianos, modelled the same way: analyse a recorded instrument, fit, export, play.",
-    href: links.vault,
-  },
-  {
-    k: "03",
-    name: "The Hammond organ",
-    tag: "Spec in the vault",
-    d: "Drawbars, the rotating speaker's Doppler and amplitude modulation, key click and the leakage between tonewheels — nine virtual tonewheels per key instead of nine recordings.",
-    href: links.vault,
-  },
-  {
-    k: "04",
-    name: "The pipe organ",
-    tag: "Spec in the vault",
-    d: "Air, pipes and rooms: the attack transients of flue pipes, the chiff, the wind chest's response to a full chord — one wind model shared by every rank.",
-    href: links.vault,
-  },
-  {
-    k: "05",
-    name: "The synthesizer",
-    tag: "Spec 002 — the second variant",
-    d: "Each instrument rebuilt its other way: oscillators, modulators and learned state-space blocks, editable as blocks in the UI, compared side by side with its physical model.",
-    href: links.vault,
-  },
-]
-
-const features = [
-  { k: "Real time", t: "An audio thread that does nothing but audio", d: "No allocation, no locks, no I/O on the audio thread — checked by design and by test. Correct at any host sample rate and block size." },
-  { k: "Formats", t: "CLAP first, VST3 and AU alongside", d: "Written directly against CLAP with clack, wrapped to VST3 and AU for the hosts that need them. Bitwig, Reaper, FL Studio, Studio One — and later Logic." },
-  { k: "Proof", t: "Golden vectors", d: "Julia and Rust share nothing at runtime but the model file. Golden test vectors — inputs and expected outputs — prove the Rust recurrence matches the Julia one." },
-  { k: "Sample rates", t: "Continuous parameters, discretised at load", d: "State-space models are exported in continuous time and discretised for the host's rate in Rust: trained at 48 kHz, correct at 44.1, 96, 192." },
-  { k: "Quality levels", t: "Ultra to Low, adapting", d: "Four quality levels plus individual cost settings; offline renders switch to Ultra, live play adapts to avoid dropouts, all 88 keys sound at once." },
-  { k: "The editor", t: "egui in the host window", d: "Knobs, meters and a keyboard showing every active key and its damper: watch the sympathetic resonance ring while you hold the pedal." },
-  { k: "Standalone", t: "No DAW required", d: "A standalone instrument for the PC and the Raspberry Pi, with a browser remote over Wi-Fi and Bluetooth LE MIDI from a phone." },
-  { k: "Licences", t: "Named on the box", d: "Every model file carries the licence and sources of the data it was fitted from. The default instruments come from permissive data; NC-derived models are separate downloads." },
+  { k: "01 · In development", name: "The piano", tag: "Listen now", d: "A concert grand: hammers, strings, dampers and the sustain pedal, measured from a real instrument. The first one, and the furthest along.", href: links.piano },
+  { k: "02 · Planned", name: "The electric piano", tag: "After the piano", d: "Tines, reeds and pickups — the bell-like growl of the classic electric pianos." },
+  { k: "03 · Planned", name: "The Hammond organ", tag: "Later", d: "Drawbars, the rotating speaker and the key click, built from tonewheels instead of recordings." },
+  { k: "04 · Planned", name: "The pipe organ", tag: "Later", d: "Pipes, air and the room: the breath at the start of each note, and full chords that fill a church." },
+  { k: "05 · Planned", name: "The synthesizer", tag: "Later", d: "Each instrument rebuilt as a synthesizer you can take apart and repatch, next to its physical model." },
 ]
 ---
 
 <Layout
   title="Instruments: software instruments you can play · MathStruct"
-  description="Instruments builds playable software instruments as Rust audio plugins — CLAP and VST3 — whose sound comes from physical models fitted to real instruments in Julia and run allocation-free in Rust in real time: a piano, an electric piano, a Hammond organ, a pipe organ, then a synthesizer."
+  description="Free software instruments whose sound is computed while you play: a piano first, then an electric piano, a Hammond organ and a pipe organ. Plugins for Windows, macOS and Linux, modelled on real instruments."
   path="/instruments/"
 >
   <Nav />
@@ -118,66 +49,48 @@ const features = [
       <div class="hero-bg" aria-hidden="true"></div>
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <a class="crumb mono reveal" href={links.repo}>github.com/DanielBoigk/Instruments</a>
+          <span class="crumb mono reveal">MathStruct · Instruments</span>
           <h1 class="reveal" style="--d:.05s">
             Modelled,<br /><span class="serif">not sampled.</span>
           </h1>
           <p class="lede reveal" style="--d:.1s">
-            <strong>Instruments</strong> builds software instruments as <em>audio plugins in Rust</em>
-            whose sound is computed, not played back: the physics of strings, hammers and
-            soundboards, with its parameters <a href={links.pipeline}>fitted to real instruments in
-            Julia</a> and run allocation-free on the audio thread. The piano first; the electric
-            piano, the Hammond organ and the pipe organ the same way.
+            <strong>Instruments</strong> are free software instruments for your computer that
+            <em>compute</em> their sound while you play — the hammers, strings and dampers of a real
+            piano, rather than recordings of it. They respond to your touch and your pedal like the
+            instrument they are modelled on. The piano comes first.
           </p>
           <div class="cta reveal" style="--d:.16s">
-            <a class="btn btn--solid" href={links.piano}>The piano <span class="arrow">→</span></a>
-            <a class="btn" href={links.pipeline}>How it works</a>
+            <a class="btn btn--solid" href={links.piano}>Meet the piano <span class="arrow">→</span></a>
+            <a class="btn" href="#listen">Listen</a>
+            <a class="btn" href={links.docs}>Documentation</a>
           </div>
           <ul class="facts mono reveal" style="--d:.2s">
-            <li>Rust · CLAP · VST3</li>
-            <li>Trained in Julia</li>
-            <li>88 keys, zero samples</li>
+            <li>Free &amp; open source</li>
+            <li>Windows · macOS · Linux</li>
+            <li>Piano in development</li>
           </ul>
         </div>
-        <figure class="hero-art reveal" style="--d:.1s">
-          <svg id="ih-svg" viewBox={`0 0 ${W} ${H}`} aria-label="A hammer strikes the top string of five: the felt compresses, the struck string and its detuned unison twin ring and beat against each other, and the four lower strings answer through the bridge — sympathetic resonance, simulated live">
-            <g class="h-bridge">
-              <line x1="34" y1="36" x2="34" y2="400" />
-              <line x1="526" y1="36" x2="526" y2="400" />
-            </g>
-            <g class="h-lbl">
-              <text x="40" y="76">struck</text>
-              <text x="40" y="210">sympathetic, through the bridge</text>
-            </g>
-            {strings.slice(1).map((y) => (
-              <line class="h-rest" x1="40" y1={y} x2="520" y2={y} />
-            ))}
-            <line class="h-rest" x1="40" y1="86" x2="520" y2="86" />
-            <line class="h-strike" x1="118" y1="78" x2="118" y2="132" />
-            <path id="ih-ghost3" class="h-ghost g3" d="" />
-            <path id="ih-ghost2" class="h-ghost g2" d="" />
-            <path id="ih-ghost1" class="h-ghost g1" d="" />
-            <path id="ih-twin" class="h-twin" d="" />
-            <path id="ih-string" class="h-string" d="" />
-            <circle id="ih-flash" class="h-flash" cx="118" cy="86" r="0" />
-            <g id="ih-hammer">
-              <rect class="h-butt" x="160" y="174" width="16" height="16" rx="3" />
-              <line class="h-shank" x1="168" y1="182" x2="118" y2="132" />
-              <ellipse id="ih-felt" class="h-felt" cx="118" cy="132" rx="11" ry="10" />
-            </g>
-            {strings.slice(1).map((_, k) => (
-              <path class="h-syn" id={`ih-syn-${k}`} d="" />
-            ))}
-            <g class="h-keys">
-              {Array.from({ length: 14 }, (_, i) => (
-                <rect x={44 + i * 34} y="416" width={i === 13 ? 26 : 32} height="34" rx="3" class={i === 2 ? "playing" : ""} id={i === 2 ? "ih-key" : undefined} />
-              ))}
-            </g>
-          </svg>
-          <figcaption class="mono">
-            One hammer, five strings · the struck string beats against its twin while the others take energy through the bridge — sympathetic resonance, simulated in your browser
-          </figcaption>
-        </figure>
+        <div class="hero-art reveal" style="--d:.1s">
+          <HammerString />
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------- listen -->
+    <section class="section" id="listen">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow reveal">Listen</span>
+            <h2 class="reveal" style="--d:.05s">The piano, <span class="serif">as it sounds today.</span></h2>
+          </div>
+          <p class="lede reveal" style="--d:.1s">
+            Played by the plugin from the score, no recorded piano in it. Work in progress: refreshed
+            whenever the sound improves.
+          </p>
+        </div>
+        <div class="reveal"><Listen items={samples.filter((s) => s.src).slice(0, 2)} /></div>
+        <p class="more reveal"><a href={`${links.piano}#listen`}>More pieces on the piano page →</a></p>
       </div>
     </section>
 
@@ -190,16 +103,15 @@ const features = [
             <h2 class="reveal" style="--d:.05s">A recording plays back. <span class="serif">An instrument responds.</span></h2>
           </div>
           <p class="lede reveal" style="--d:.1s">
-            A sampled instrument is a phone book of recordings; between two notes there is a
-            crossfade. An instrument that is <em>modelled</em> is still an instrument between the
-            notes — the strings are ringing when the next hammer falls, and the pedals change what
-            happens next. What that buys, row by row:
+            Most software pianos are sample libraries: a recording of every key, chosen and played
+            back as you press it. These instruments are <em>modelled</em> instead — a description of
+            the real thing, computed note by note. What that changes:
           </p>
         </div>
         <div class="table-wrap reveal">
           <table class="compare vs">
             <thead>
-              <tr><th></th><th>a sampled instrument</th><th>Instruments</th></tr>
+              <tr><th></th><th>A sample library</th><th>Instruments</th></tr>
             </thead>
             <tbody>
               {compare.map(([k, a, b]) => (
@@ -211,52 +123,23 @@ const features = [
       </div>
     </section>
 
-    <!-- -------------------------------------------------------------- steps -->
-    <section class="section" id="pipeline">
-      <div class="wrap">
-        <div class="section-head">
-          <div>
-            <span class="eyebrow reveal">How it works</span>
-            <h2 class="reveal" style="--d:.05s">Julia learns, <span class="serif">Rust plays.</span></h2>
-          </div>
-          <p class="lede reveal" style="--d:.1s">
-            Two languages, one contract. Julia fits and trains the model on recordings and exports
-            it as a single file; Rust loads that file and runs it on the audio thread. They share
-            nothing at runtime but the file — and a set of golden vectors that proves they agree.
-            The whole pipeline is on <a href={links.pipeline}>its own page</a>; the shape of it:
-          </p>
-        </div>
-        <ol class="steps">
-          {steps.map((s, i) => (
-            <li class="reveal" style={`--d:${0.04 * i}s`}>
-              <span class="step-k mono">{s.k}</span>
-              <h3>{s.t}</h3>
-              <p>{s.d}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
-
     <!-- --------------------------------------------------------- instruments -->
     <section class="section" id="line-up">
       <div class="wrap">
         <div class="section-head">
           <div>
             <span class="eyebrow reveal">The line-up</span>
-            <h2 class="reveal" style="--d:.05s">Five instruments, <span class="serif">one engine.</span></h2>
+            <h2 class="reveal" style="--d:.05s">Five instruments, <span class="serif">one at a time.</span></h2>
           </div>
           <p class="lede reveal" style="--d:.1s">
-            Each instrument gets its own specification, its own analysis and fitting, and its own
-            page in the vault explaining every mechanism. Each also gets a second implementation as
-            a synthesizer, so the two variants can be compared — the physical model against the
-            machine.
+            Each instrument is built the same way, and the next one starts when the one before it
+            is ready to play. The <a href={links.roadmap}>roadmap</a> shows where each one stands.
           </p>
         </div>
         <ul class="line-up">
           {instruments.map((it, i) => (
             <li class="reveal" style={`--d:${0.04 * (i % 3)}s`}>
-              {it.href === links.piano ? (
+              {it.href ? (
                 <a href={it.href}>
                   <span class="it-k mono">{it.k}</span>
                   <h3>{it.name} <span class="arrow">→</span></h3>
@@ -277,63 +160,83 @@ const features = [
       </div>
     </section>
 
-    <!-- ------------------------------------------------------------ features -->
-    <section class="section" id="inside">
+    <!-- -------------------------------------------------------------- steps -->
+    <section class="section" id="how">
       <div class="wrap">
         <div class="section-head">
           <div>
-            <span class="eyebrow reveal">Inside</span>
-            <h2 class="reveal" style="--d:.05s">Built like an instrument, <span class="serif">tested like a kernel.</span></h2>
+            <span class="eyebrow reveal">How it is made</span>
+            <h2 class="reveal" style="--d:.05s">From a real instrument <span class="serif">to your computer.</span></h2>
           </div>
           <p class="lede reveal" style="--d:.1s">
-            A plugin that runs inside a musician's session has the obligations of an operating
-            system: it must never stall the audio thread, never crash the host, and sound identical
-            everywhere. What that means here:
+            Four steps for every instrument. The details — the physics, the code, the tests — are on
+            <a href={links.pipeline}>the pipeline page</a> and in the <a href={links.docs}>documentation</a>.
           </p>
         </div>
-        <ul class="features">
-          {features.map((f, i) => (
-            <li class="feature reveal" style={`--d:${0.03 * (i % 4)}s`}>
-              <span class="feature-k mono">{f.k}</span>
-              <h3>{f.t}</h3>
-              <p>{f.d}</p>
+        <ol class="steps">
+          {steps.map((s, i) => (
+            <li class="reveal" style={`--d:${0.04 * i}s`}>
+              <span class="step-k mono">{s.k}</span>
+              <h3>{s.t}</h3>
+              <p>{s.d}</p>
             </li>
           ))}
-        </ul>
+        </ol>
       </div>
     </section>
 
-    <!-- ------------------------------------------------------------- contact -->
+    <!-- ---------------------------------------------------------------- get -->
+    <section class="section" id="get">
+      <div class="wrap">
+        <div class="get-band reveal">
+          <div>
+            <span class="eyebrow">Get it</span>
+            <h3>{release.version ? `MathStruct Piano ${release.version}` : "MathStruct Piano — coming soon"}</h3>
+            <p>
+              {release.version
+                ? "Free downloads for Windows, macOS and Linux, with install steps for each."
+                : "Downloads for Windows, macOS and Linux will be on the piano page, with simple install steps for each. Until then you can listen to it, and follow along on GitHub."}
+            </p>
+          </div>
+          <div class="cta">
+            <a class="btn btn--solid" href={`${links.piano}#get`}>{release.version ? "Download" : "Download options"} <span class="arrow">→</span></a>
+            <a class="btn" href={links.releases}>Releases</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------------- documentation -->
     <section class="cite-band">
       <div class="wrap cite-grid">
         <div>
-          <span class="eyebrow reveal">Go deeper</span>
-          <h2 class="reveal" style="--d:.05s">Every mechanism, <span class="serif">written down.</span></h2>
+          <span class="eyebrow reveal">Documentation</span>
+          <h2 class="reveal" style="--d:.05s">Every part, <span class="serif">written down.</span></h2>
           <p class="reveal" style="--d:.1s">
-            The Instruments vault is the project's design memory: the physics of each mechanism,
-            the decisions and their reasons, the specifications and the open problems — one page
-            per topic, published as you read this.
+            The documentation is the project's notebook, open to everyone: how a piano works, from a
+            single string to the room it stands in; what each instrument will do; the decisions and
+            their reasons; and the roadmap.
           </p>
           <div class="cta reveal" style="--d:.14s">
-            <a class="btn btn--solid" href={links.vault}>Read the vault <span class="arrow">→</span></a>
+            <a class="btn btn--solid" href={links.docs}>Open the documentation <span class="arrow">→</span></a>
             <a class="btn" href={links.repo}>Source on GitHub</a>
           </div>
         </div>
         <div class="siblings">
           <a class="sib reveal" href={links.piano} style="--d:.06s">
-            <span class="mono sib-k">Subpage · the first instrument</span>
+            <span class="mono sib-k">The first instrument</span>
             <span class="sib-t">The piano</span>
-            <span class="sib-d">Strings, hammer, dampers, soundboard and pedals — every mechanism of Spec 001, and the budget it runs in.</span>
+            <span class="sib-d">Listen to it, see its window, and see what it does today and what comes next.</span>
           </a>
-          <a class="sib reveal" href={links.pipeline} style="--d:.1s">
-            <span class="mono sib-k">Subpage · the pipeline</span>
-            <span class="sib-t">Julia trains, Rust infers</span>
-            <span class="sib-d">The model file, the golden vectors, the sample-rate story: how two languages play one instrument.</span>
+          <a class="sib reveal" href={links.series} style="--d:.1s">
+            <span class="mono sib-k">Documentation · how a piano works</span>
+            <span class="sib-t">Fourteen pages, one string</span>
+            <span class="sib-d">From the vibrating string to hammer, dampers, pedals and soundboard.</span>
           </a>
-          <a class="sib reveal" href={links.repo} style="--d:.14s">
-            <span class="mono sib-k">The code</span>
-            <span class="sib-t">DanielBoigk/Instruments</span>
-            <span class="sib-d">The DSP core, the piano plugin, the Julia training project and the bundling tools. MIT licensed.</span>
+          <a class="sib reveal" href={links.pipeline} style="--d:.14s">
+            <span class="mono sib-k">For the technically curious</span>
+            <span class="sib-t">Julia learns, Rust plays</span>
+            <span class="sib-d">The model file, the tests that tie the two languages together, the sample-rate story.</span>
           </a>
         </div>
       </div>
@@ -342,207 +245,6 @@ const features = [
 
   <Footer />
 </Layout>
-
-<script>
-  // The hero figure, run as a small modal simulation, the same one as the piano page's hero: a
-  // hammer with nonlinear felt (force ∝ compression^2.2) thrown at the top string, which is ten
-  // damped, slightly inharmonic partials with a detuned unison twin struck with it — the two
-  // beat. New here: the four lower strings are modal strings too, driven through the bridge by
-  // the struck one, so they answer it — sympathetic resonance. The key under the strike holds
-  // the note. Everything runs locally, in this tab.
-  const svg = document.getElementById("ih-svg") as SVGSVGElement | null
-  if (svg) {
-    const X0 = 40
-    const L = 480
-    const N = 10
-    const XF = (118 - X0) / L
-    const GAP = 12
-    const DT = 0.0005
-    const SAMPLES = 130
-    const T1 = 0.62
-    const W1 = (2 * Math.PI) / T1
-    const B = 0.0009
-    const om: number[] = []
-    const omT: number[] = []
-    const ga: number[] = []
-    for (let n = 1; n <= N; n++) {
-      om.push(W1 * n * Math.sqrt(1 + B * n * n))
-      omT.push(W1 * n * Math.sqrt(1 + B * n * n) * 1.0045)
-      ga.push(0.5 + 0.14 * n)
-    }
-    const K = 15000
-    const PE = 2.2
-    const G = 0.15
-    const S = 3
-    const LIFT_T = 0.35
-    const vels = [170, 110, 300, 145, 230]
-    // the four sympathetic strings: lower pitches, longer ring
-    const synBase = [0.75, 0.55, 0.4, 0.3]
-    const CPL = 1.4
-    const omS: number[][] = []
-    const gaS: number[][] = []
-    for (const b of synBase) {
-      const o: number[] = []
-      const g: number[] = []
-      for (let n = 1; n <= N; n++) {
-        o.push(W1 * b * n * Math.sqrt(1 + B * n * n))
-        g.push(0.3 + 0.07 * n)
-      }
-      omS.push(o)
-      gaS.push(g)
-    }
-
-    interface Str {
-      q: number[]
-      v: number[]
-    }
-    const mkStr = (): Str => ({ q: Array(N).fill(0), v: Array(N).fill(0) })
-    const sAt = (s: Str, x: number) => {
-      let y = 0
-      for (let n = 0; n < N; n++) y += s.q[n] * Math.sin((n + 1) * Math.PI * x)
-      return y
-    }
-    const stepStr = (s: Str, omArr: number[], gaArr: number[], F: number, dt: number) => {
-      for (let n = 0; n < N; n++) {
-        const c = Math.sin((n + 1) * Math.PI * XF)
-        const a = -omArr[n] * omArr[n] * s.q[n] - 2 * gaArr[n] * s.v[n] + F * G * c
-        s.v[n] += a * dt
-        s.q[n] += s.v[n] * dt
-      }
-    }
-
-    const s1 = mkStr()
-    const s2 = mkStr()
-    const syn = [mkStr(), mkStr(), mkStr(), mkStr()]
-    const ys = [150, 214, 278, 342]
-    let p = 0
-    let vp = 0
-    let d = 0
-    let mode: "lift" | "approach" | "ring" = "lift"
-    let ringT = 0
-    let liftT = 0
-    let vi = 0
-    let t = 0
-
-    const step = (dt: number) => {
-      if (mode === "lift") {
-        p += ((GAP * 0.85) / LIFT_T) * dt
-        liftT += dt
-        d = 0
-        stepStr(s1, om, ga, 0, dt)
-        stepStr(s2, omT, ga, 0, dt)
-        if (liftT >= LIFT_T) {
-          mode = "approach"
-          vp = vels[vi]
-        }
-      } else if (mode === "approach") {
-        d = Math.max(0, p - GAP - Math.min(sAt(s1, XF), sAt(s2, XF)))
-        const F = d > 0 ? K * Math.pow(d, PE) : 0
-        if (F > 0) vp -= F * dt
-        p += vp * dt
-        stepStr(s1, om, ga, F, dt)
-        stepStr(s2, omT, ga, F, dt)
-        if (vp < 0) {
-          mode = "ring"
-          ringT = 0
-        }
-      } else {
-        d = Math.max(0, p - GAP - Math.min(sAt(s1, XF), sAt(s2, XF)))
-        const F = d > 0 ? K * Math.pow(d, PE) : 0
-        stepStr(s1, om, ga, F, dt)
-        stepStr(s2, omT, ga, F, dt)
-        if (p > 0 || vp > 0) {
-          vp -= F * dt + 300 * dt
-          p += vp * dt
-          if (p <= 0) {
-            p = 0
-            vp = 0
-          }
-        }
-        ringT += dt
-        if (ringT > 3.4) {
-          vi = (vi + 1) % vels.length
-          mode = "lift"
-          liftT = 0
-        }
-      }
-      // the bridge: the struck string's slope at the end drives the sympathetic strings
-      let sb = 0
-      for (let n = 0; n < N; n++) sb += (n + 1) * s1.v[n]
-      const Fs = CPL * sb
-      for (let k = 0; k < 4; k++) stepStr(syn[k], omS[k], gaS[k], Fs, dt)
-      t += dt
-    }
-
-    // ------------------------------------------------------------------ draw
-    const el = <T extends Element>(id: string) => document.getElementById(id) as T
-    const strEl = el<SVGPathElement>("ih-string")
-    const twinEl = el<SVGPathElement>("ih-twin")
-    const ghostEls = [1, 2, 3].map((i) => el<SVGPathElement>(`ih-ghost${i}`))
-    const hammerEl = el<SVGGElement>("ih-hammer")
-    const feltEl = el<SVGEllipseElement>("ih-felt")
-    const flashEl = el<SVGCircleElement>("ih-flash")
-    const synEls = [0, 1, 2, 3].map((k) => el<SVGPathElement>(`ih-syn-${k}`))
-    const keyEl = el<SVGRectElement>("ih-key")
-
-    const disp = (raw: number) => 34 * Math.tanh((S * raw) / 34)
-    const path = (s: Str, y0: number) => {
-      let dstr = ""
-      let maxA = 0
-      for (let i = 0; i <= SAMPLES; i++) {
-        const x = (i / SAMPLES) * L
-        const a = disp(sAt(s, x / L))
-        if (Math.abs(a) > maxA) maxA = Math.abs(a)
-        dstr += `${i ? "L" : "M"}${(X0 + x).toFixed(1)} ${(y0 - a).toFixed(2)}`
-      }
-      return { dstr, maxA }
-    }
-    const history: string[] = []
-
-    const render = () => {
-      const a1 = path(s1, 86)
-      strEl.setAttribute("d", a1.dstr)
-      twinEl.setAttribute("d", path(s2, 86).dstr)
-      history.push(a1.dstr)
-      if (history.length > 14) history.shift()
-      const moving = a1.maxA > 0.4
-      ghostEls.forEach((g, i) => {
-        const h = history[history.length - 1 - [3, 7, 12][i]]
-        g.setAttribute("d", moving && h ? h : "")
-      })
-      syn.forEach((s, k) => {
-        synEls[k].setAttribute("d", path(s, ys[k]).dstr)
-      })
-      hammerEl.setAttribute("transform", `translate(0 ${(-p * S).toFixed(2)})`)
-      const squash = Math.min(1, d / 1.2)
-      feltEl.setAttribute("ry", (10 * (1 - 0.45 * squash)).toFixed(2))
-      feltEl.setAttribute("rx", (11 + 3 * squash).toFixed(2))
-      flashEl.setAttribute("cy", (86 - disp(sAt(s1, XF))).toFixed(2))
-      flashEl.setAttribute("r", d > 0 ? (3 + 2 * squash).toFixed(2) : "0")
-      keyEl.classList.toggle("playing", mode !== "lift")
-    }
-
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (reduced) {
-      // one drawn moment, 1.7 s after the strike: the string bent, the hammer thrown back,
-      // the sympathetic strings already answering
-      while (t < 2.2) step(DT)
-      render()
-    } else {
-      let last = performance.now()
-      const frame = (now: number) => {
-        const dtF = Math.min(0.05, (now - last) / 1000)
-        last = now
-        const n = Math.round(dtF / DT)
-        for (let i = 0; i < n; i++) step(DT)
-        render()
-        requestAnimationFrame(frame)
-      }
-      render()
-      requestAnimationFrame(frame)
-    }
-  }
-</script>
 
 <style>
   /* ---------------------------------------------------------------- hero */
@@ -622,94 +324,41 @@ const features = [
     color: var(--muted);
   }
   .hero-art {
+    width: 100%;
+  }
+  .get-band {
+    display: grid;
+    gap: 24px;
+    align-items: center;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: clamp(24px, 4vw, 40px);
+    background: var(--bg-raised);
+  }
+  @media (min-width: 860px) {
+    .get-band {
+      grid-template-columns: 1.4fr auto;
+    }
+  }
+  .get-band h3 {
     margin: 0;
-    width: 100%;
-    color: var(--fg);
+    font-size: clamp(22px, 2.6vw, 30px);
+    letter-spacing: -0.02em;
   }
-  .hero-art svg {
-    width: 100%;
-    height: auto;
-    overflow: visible;
+  .get-band p {
+    margin: 10px 0 0;
+    color: var(--fg-2);
+    max-width: 62ch;
   }
-  .hero-art figcaption {
-    margin-top: 14px;
-    text-align: center;
-    font-size: 11px;
-    letter-spacing: 0.05em;
-    color: var(--muted);
+  .get-band .cta {
+    margin-top: 0;
   }
-  .h-bridge line {
-    stroke: var(--line-strong);
-    stroke-width: 2;
+  .more {
+    margin-top: 20px;
   }
-  .h-lbl text {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    fill: var(--muted);
-  }
-  .h-strike {
-    stroke: var(--faint);
-    stroke-width: 1;
-    stroke-dasharray: 2 4;
-  }
-  .h-rest {
-    stroke: var(--faint);
-    stroke-width: 1;
-    stroke-dasharray: 1 5;
-  }
-  .h-ghost {
-    fill: none;
-    stroke: var(--fg);
-    stroke-width: 1;
-  }
-  .g1 {
-    opacity: 0.3;
-  }
-  .g2 {
-    opacity: 0.15;
-  }
-  .g3 {
-    opacity: 0.07;
-  }
-  .h-twin {
-    fill: none;
-    stroke: var(--fg);
-    stroke-width: 1.3;
-    opacity: 0.35;
-  }
-  .h-string {
-    fill: none;
-    stroke: var(--fg);
-    stroke-width: 2;
-  }
-  .h-syn {
-    fill: none;
-    stroke: var(--fg);
-    stroke-width: 1.2;
-    opacity: 0.55;
-  }
-  .h-shank {
-    stroke: var(--invert-bg);
-    stroke-width: 3;
-    stroke-linecap: round;
-  }
-  .h-felt {
-    fill: var(--invert-bg);
-  }
-  .h-butt {
-    fill: var(--invert-bg);
-  }
-  .h-flash {
-    fill: var(--fg);
-  }
-  .h-keys rect {
-    fill: var(--bg);
-    stroke: var(--faint);
-    stroke-width: 1;
-    transition: fill 0.3s var(--ease);
-  }
-  .h-keys rect.playing {
-    fill: var(--fg);
+  .more a,
+  .lede a {
+    border-bottom: 1px solid var(--line-strong);
   }
 
   /* -------------------------------------------------------------- tables */

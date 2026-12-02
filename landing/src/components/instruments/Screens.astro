@@ -1,0 +1,78 @@
+---
+// Screenshots of the editor from src/lib/instruments.ts; a slot without an image shows a framed
+// placeholder of the same proportions (720 × 400, the editor's default size).
+import { screens, type Screen } from "../../lib/instruments"
+interface Props {
+  items?: Screen[]
+}
+const { items = screens } = Astro.props
+---
+
+<div class="screens">
+  {items.map((s, i) => (
+    <figure class={`shot${i === 0 ? " shot--main" : ""}`}>
+      {s.src ? (
+        <img src={s.src} width={s.width} height={s.height} alt={`${s.title}: ${s.caption}`} loading="lazy" decoding="async" />
+      ) : (
+        <div class="shot-empty" role="img" aria-label={`${s.title}: screenshot coming soon`}>
+          <span class="mono">Screenshot coming soon</span>
+        </div>
+      )}
+      <figcaption>
+        <strong>{s.title}.</strong> {s.caption}
+      </figcaption>
+    </figure>
+  ))}
+</div>
+
+<style>
+  .screens {
+    display: grid;
+    gap: 24px;
+  }
+  @media (min-width: 760px) {
+    .screens {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .shot--main {
+      grid-column: 1 / -1;
+    }
+  }
+  .shot {
+    margin: 0;
+  }
+  .shot img,
+  .shot-empty {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 720 / 400;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--bg-sunken);
+  }
+  .shot--main img {
+    max-width: 720px;
+    margin-inline: auto;
+  }
+  .shot-empty {
+    display: grid;
+    place-items: center;
+    border-style: dashed;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  figcaption {
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--fg-2);
+    max-width: 70ch;
+  }
+  .shot--main figcaption {
+    margin-inline: auto;
+    max-width: 720px;
+  }
+  figcaption strong {
+    color: var(--fg);
+  }
+</style>

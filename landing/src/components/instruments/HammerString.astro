@@ -1,0 +1,532 @@
+---
+// One piano note, side view of a grand action: a key, the hammer on its shank, the jack, a
+// damper and two unison strings, driven by the simulation in src/lib/hammer-sim.ts and drawn
+// every frame. It plays itself (silently) and can be played: "Play soft" / "Play loud" press the
+// key while held, sound the note through Web Audio, and let the damper fall on release.
+interface Props {
+  caption?: string
+}
+const {
+  caption = "One key, one hammer, two strings — simulated live in your browser. Press and hold to play; let go and the damper stops the string.",
+} = Astro.props
+
+const N = 10
+---
+
+<figure class="hs" data-hs>
+  <svg
+    class="hs-svg"
+    viewBox="0 0 560 352"
+    role="img"
+    aria-label="Side view of a grand piano action: a key lifts a felt hammer, which flies up and strikes two strings from below while the damper above them is lifted; the strings vibrate, and when the key is released the damper falls back and stops them."
+  >
+    <g class="hs-lbl" aria-hidden="true">
+      <text x="178" y="62">damper</text>
+      <text x="300" y="98" text-anchor="middle">strings</text>
+      <text x="532" y="88" text-anchor="end">bridge → soundboard</text>
+      <text x="24" y="246">hammer</text>
+      <text x="24" y="259" class="sub">felt over wood</text>
+      <text x="540" y="338" text-anchor="end">key</text>
+      <text x="24" y="288">overtones</text>
+    </g>
+
+    <!-- frame: agraffe at the left end, bridge at the right -->
+    <g class="hs-frame" aria-hidden="true">
+      <rect x="22" y="100" width="18" height="20" rx="3" />
+      <circle cx="40" cy="110" r="3" />
+      <rect x="512" y="112" width="26" height="12" rx="2" />
+      <line x1="520" y1="104" x2="520" y2="112" />
+      <line x1="528" y1="104" x2="528" y2="112" />
+    </g>
+    <line class="hs-rest" x1="40" y1="110" x2="520" y2="110" />
+
+    <path data-ghost="2" class="hs-ghost g2" d="" />
+    <path data-ghost="1" class="hs-ghost g1" d="" />
+    <path data-twin class="hs-twin" d="" />
+    <path data-string class="hs-string" d="M40 110 L520 110" />
+
+    <!-- damper: lever, wire, wooden head, felt on the strings -->
+    <g data-damper>
+      <rect class="hs-wood" x="136" y="38" width="32" height="6" rx="2" />
+      <line class="hs-wire" x1="152" y1="44" x2="152" y2="84" />
+      <rect class="hs-wood" x="134" y="84" width="36" height="17" rx="2" />
+      <rect class="hs-felt" x="134" y="100" width="36" height="9" rx="1.5" />
+    </g>
+
+    <!-- hammer: shank, knuckle and head, rotating about the flange -->
+    <g data-hammer>
+      <line class="hs-shank" x1="92" y1="214" x2="330" y2="212" />
+      <circle class="hs-knuckle" cx="262" cy="217" r="5" />
+      <g transform="translate(92 164)">
+        <path class="hs-molding" d="M-7 51 L-11 30 L11 30 L7 51 Z" />
+        <path data-felt class="hs-felt" d="M-14 36 C-16 14 -8 0 0 0 C8 0 16 14 14 36 L10 39 L-10 39 Z" />
+        <path class="hs-under" d="M-10 35 C-11 17 -5 8 0 8 C5 8 11 17 10 35" />
+        <path class="hs-under" d="M-6 34 C-7 22 -3 15 0 15 C3 15 7 22 6 34" />
+      </g>
+    </g>
+    <g class="hs-fixed" aria-hidden="true">
+      <rect x="150" y="217" width="56" height="5" rx="2" />
+      <rect x="324" y="206" width="22" height="18" rx="3" />
+      <circle cx="330" cy="212" r="2.6" class="hs-pin" />
+    </g>
+
+    <!-- jack (with the wippen) and key on its balance rail -->
+    <rect data-jack class="hs-jack" x="257" y="222" width="10" height="74" rx="2" />
+    <g data-key>
+      <rect class="hs-key" x="200" y="296" width="340" height="10" rx="2" />
+      <rect class="hs-keycap" x="496" y="290" width="44" height="16" rx="3" />
+    </g>
+    <path class="hs-fixed hs-balance" d="M380 306 L372 320 L388 320 Z" />
+
+    <g data-bars aria-hidden="true">
+      {Array.from({ length: N }, (_, i) => <rect x={24 + i * 11} y="326" width="7" height="0" rx="1" />)}
+    </g>
+  </svg>
+
+  <div class="hs-controls">
+    <button type="button" class="btn hs-play" data-velocity="120">Play soft</button>
+    <button type="button" class="btn hs-play" data-velocity="300">Play loud</button>
+    <span class="hs-hint mono">hold to sustain · release to damp</span>
+  </div>
+  <figcaption class="mono">{caption}</figcaption>
+</figure>
+
+<script>
+  import { HammerString } from "../../lib/hammer-sim"
+
+  const X0 = 40
+  const Y0 = 110
+  const L = 480
+  const S = 4.5 // pixels per string unit
+  const GAP = 12 // hammer travel, string units (54 px)
+  const PIVOT = { x: 330, y: 212 }
+  const CROWN = { x: 92, y: 164 } // the hammer's crown at rest
+  const KNUCKLE = { x: 262, y: 217 }
+  const BALANCE = { x: 380, y: 306 }
+  const KEY_FRONT = 160 // key front's distance from the balance rail
+  const KEY_BACK = BALANCE.x - KNUCKLE.x // the jack sits on the key's back end
+  const DT = 0.0005
+  const NOTE_HZ = 261.63 // the note the buttons sound: C4
+
+  // rise of a point (dx, dy from the pivot) when the hammer turns by a (SVG rotate: clockwise on
+  // screen, y' = x·sin a + y·cos a)
+  const rise = (dx: number, dy: number, a: number) => dy - (dx * Math.sin(a) + dy * Math.cos(a))
+  const crownDx = CROWN.x - PIVOT.x
+  const crownDy = CROWN.y - PIVOT.y
+  // the angle that lifts the crown by `px`, by Newton's method
+  const angleFor = (px: number) => {
+    let a = px / -crownDx
+    for (let i = 0; i < 4; i++) {
+      const f = rise(crownDx, crownDy, a) - px
+      const df = -crownDx * Math.cos(a) + crownDy * Math.sin(a)
+      a -= f / df
+    }
+    return a
+  }
+  // where the crown meets the resting string, which sets the strike point
+  const aStrike = angleFor(GAP * S)
+  const strikeX = PIVOT.x + crownDx * Math.cos(aStrike) - crownDy * Math.sin(aStrike)
+  const STRIKE = (strikeX - X0) / L
+  // key travel that lifts the jack as far as the knuckle rises before escapement
+  const kneeRise = rise(KNUCKLE.x - PIVOT.x, KNUCKLE.y - PIVOT.y, angleFor(0.85 * GAP * S))
+  const KEY_DIP = (kneeRise * KEY_FRONT) / KEY_BACK
+
+  // ------------------------------------------------------------------ sound
+  // Each partial of each string is a sine with its own decay, started at the amplitude the
+  // simulation left it with when the hammer bounced off; the damper's fall fades them all.
+  let audio: AudioContext | null = null
+  type Voice = { osc: OscillatorNode; gain: GainNode }
+  const ensureAudio = () => {
+    if (!audio) {
+      const Ctor = window.AudioContext ?? (window as any).webkitAudioContext
+      if (!Ctor) return null
+      audio = new Ctor()
+    }
+    if (audio.state === "suspended") audio.resume()
+    return audio
+  }
+  const sound = (amps1: number[], amps2: number[], velocity: number): Voice[] => {
+    const ac = audio
+    if (!ac) return []
+    const now = ac.currentTime + 0.005
+    const out = ac.createGain()
+    out.gain.value = 1
+    out.connect(ac.destination)
+    const loud = Math.min(1, velocity / 300)
+    const shaped = (a: number[]) => a.map((x, k) => x * Math.pow(0.35 + 0.65 * loud, (k * 3) / a.length))
+    const s1 = shaped(amps1)
+    const s2 = shaped(amps2)
+    const total = s1.reduce((t, x) => t + x, 0) + s2.reduce((t, x) => t + x, 0) || 1
+    const level = (0.08 + 0.32 * loud * loud) / total
+    const voices: Voice[] = []
+    const add = (f: number, a: number, k: number) => {
+      if (a <= 0 || f > 16000) return
+      const osc = ac.createOscillator()
+      const gain = ac.createGain()
+      osc.frequency.value = f
+      const t60 = 9 / (1 + 0.45 * k)
+      gain.gain.setValueAtTime(0, now)
+      gain.gain.linearRampToValueAtTime(a * level, now + 0.003)
+      gain.gain.setTargetAtTime(0, now + 0.003, t60 / 6.9)
+      osc.connect(gain).connect(out)
+      osc.start(now)
+      osc.stop(now + t60 + 0.2)
+      voices.push({ osc, gain })
+    }
+    s1.forEach((a, k) => {
+      const n = k + 1
+      const f = NOTE_HZ * n * Math.sqrt(1 + 0.0004 * n * n)
+      add(f, a, k)
+      add(f * 1.0009, s2[k], k) // the unison twin, about 1.5 cents sharp: it beats
+    })
+    return voices
+  }
+  const damp = (voices: Voice[]) => {
+    if (!audio) return
+    const t = audio.currentTime
+    for (const v of voices) {
+      const g = v.gain.gain
+      if (typeof g.cancelAndHoldAtTime === "function") g.cancelAndHoldAtTime(t)
+      else {
+        g.cancelScheduledValues(t)
+        g.setValueAtTime(g.value, t)
+      }
+      g.setTargetAtTime(0, t, 0.07)
+      try {
+        v.osc.stop(t + 0.6)
+      } catch {
+        // already scheduled to stop earlier
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------- draw
+  const init = (fig: HTMLElement) => {
+    const svg = fig.querySelector("svg")!
+    const q = <T extends Element>(sel: string) => svg.querySelector(sel) as T
+    const strEl = q<SVGPathElement>("[data-string]")
+    const twinEl = q<SVGPathElement>("[data-twin]")
+    const ghosts = [q<SVGPathElement>('[data-ghost="1"]'), q<SVGPathElement>('[data-ghost="2"]')]
+    const hammerEl = q<SVGGElement>("[data-hammer]")
+    const feltEl = q<SVGPathElement>("[data-felt]")
+    const damperEl = q<SVGGElement>("[data-damper]")
+    const jackEl = q<SVGRectElement>("[data-jack]")
+    const keyEl = q<SVGGElement>("[data-key]")
+    const bars = Array.from(svg.querySelectorAll<SVGRectElement>("[data-bars] rect"))
+
+    const sim = new HammerString({ modes: bars.length, strike: STRIKE, gap: GAP })
+    const SAMPLES = 120
+    const path = (which: 1 | 2) => {
+      let d = ""
+      for (let i = 0; i <= SAMPLES; i++) {
+        const x = i / SAMPLES
+        const y = Y0 - Math.max(-40, Math.min(40, S * sim.at(x, which)))
+        d += `${i ? "L" : "M"}${(X0 + x * L).toFixed(1)} ${y.toFixed(2)}`
+      }
+      return d
+    }
+    const history: string[] = []
+
+    const render = () => {
+      const d1 = path(1)
+      strEl.setAttribute("d", d1)
+      twinEl.setAttribute("d", path(2))
+      history.push(d1)
+      if (history.length > 10) history.shift()
+      const moving = sim.energy() > 0.08
+      ghosts.forEach((g, i) => {
+        const h = history[history.length - 1 - [3, 8][i]]
+        g.setAttribute("d", moving && h ? h : "")
+      })
+      const a = angleFor(sim.p * S)
+      hammerEl.setAttribute("transform", `rotate(${((a * 180) / Math.PI).toFixed(3)} ${PIVOT.x} ${PIVOT.y})`)
+      const f = Math.min(5, sim.compression * S * 0.8)
+      feltEl.setAttribute(
+        "d",
+        `M-14 36 C-16 14 ${(-8 - 1.6 * f).toFixed(2)} ${f.toFixed(2)} 0 ${f.toFixed(2)} C${(8 + 1.6 * f).toFixed(2)} ${f.toFixed(2)} 16 14 14 36 L10 39 L-10 39 Z`,
+      )
+      damperEl.setAttribute("transform", `translate(0 ${(-18 * sim.damperLift).toFixed(2)})`)
+      const dip = sim.key * KEY_DIP
+      keyEl.setAttribute("transform", `rotate(${((Math.asin(dip / KEY_FRONT) * 180) / Math.PI).toFixed(3)} ${BALANCE.x} ${BALANCE.y})`)
+      jackEl.setAttribute("transform", `translate(0 ${(-dip * (KEY_BACK / KEY_FRONT)).toFixed(2)})`)
+      bars.forEach((b, k) => {
+        const amp = Math.hypot(sim.q1[k], sim.v1[k] / sim.om1[k])
+        const h = 34 * Math.min(1, amp / 1.6)
+        b.setAttribute("height", h.toFixed(2))
+        b.setAttribute("y", (326 - h).toFixed(2))
+      })
+    }
+
+    // --------------------------------------------------------------- play
+    // It plays itself until someone presses a button; then it waits for them.
+    const AUTO = [180, 110, 300, 150, 240]
+    let autoIndex = 0
+    let autoAt = 0.6 // sim time of the next automatic press
+    let autoRelease = Infinity
+    let manualUntil = -1
+    let voices: Voice[] = []
+    let manualStrike = false
+    let queued = 0 // a press that arrived while the hammer was still moving
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
+    const autoplay = !reduced
+
+    const strike = (velocity: number) => {
+      if (sim.press(velocity)) {
+        manualStrike = true
+        queued = 0
+      } else queued = velocity
+    }
+    const press = (velocity: number) => {
+      ensureAudio()
+      manualUntil = Infinity
+      autoRelease = Infinity
+      damp(voices)
+      voices = []
+      strike(velocity)
+      wake()
+    }
+    const release = () => {
+      if (manualUntil !== Infinity) return
+      queued = 0
+      // released before the jack escaped: the hammer falls back without a strike, so no sound
+      // is owed; after escapement the strike still comes, and is damped as it sounds
+      if (sim.mode === "lift") manualStrike = false
+      sim.release()
+      damp(voices)
+      voices = []
+      manualUntil = sim.time + 5
+      autoAt = manualUntil
+    }
+
+    const advance = (dt: number) => {
+      const n = Math.round(dt / DT)
+      for (let i = 0; i < n; i++) {
+        if (queued) strike(queued)
+        sim.step(DT)
+        const e = sim.takeStrike()
+        if (e && manualStrike) {
+          voices = sound(e.amps1, e.amps2, e.velocity)
+          manualStrike = false
+          if (!sim.keyDown) {
+            damp(voices) // the key was let go while the hammer was in flight
+            voices = []
+          }
+        }
+        if (!autoplay || manualUntil === Infinity) continue
+        if (sim.time >= autoRelease) {
+          sim.release()
+          autoRelease = Infinity
+          autoAt = sim.time + 1.3
+        } else if (sim.time >= autoAt && sim.time >= manualUntil && !sim.keyDown && sim.mode === "rest") {
+          sim.press(AUTO[autoIndex++ % AUTO.length])
+          autoAt = Infinity
+          autoRelease = sim.time + 2.8
+        }
+      }
+    }
+
+    let running = false
+    let visible = true
+    let last = 0
+    const frame = (now: number) => {
+      if (!running) return
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      advance(dt)
+      render()
+      // with reduced motion, stop once a played note has died away
+      if (reduced && manualUntil !== Infinity && !sim.keyDown && sim.mode === "rest" && sim.energy() < 0.01) {
+        running = false
+        return
+      }
+      requestAnimationFrame(frame)
+    }
+    const wake = () => {
+      if (running || !visible) return
+      running = true
+      last = performance.now()
+      requestAnimationFrame(frame)
+    }
+
+    if (reduced) {
+      // one still: the key held, the hammer caught, the strings ringing; it moves only when played
+      sim.press(220)
+      for (let t = 0; t < 1.1; t += DT) sim.step(DT)
+      sim.takeStrike()
+      render()
+    } else {
+      new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting
+        if (visible) wake()
+        else running = false
+      }).observe(fig)
+      render()
+    }
+
+    fig.querySelectorAll<HTMLButtonElement>(".hs-play").forEach((btn) => {
+      const v = Number(btn.dataset.velocity) || 200
+      btn.addEventListener("pointerdown", (e) => {
+        btn.setPointerCapture(e.pointerId)
+        press(v)
+      })
+      btn.addEventListener("pointerup", release)
+      btn.addEventListener("pointercancel", release)
+      btn.addEventListener("lostpointercapture", release)
+      btn.addEventListener("keydown", (e) => {
+        if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+          e.preventDefault()
+          press(v)
+        }
+      })
+      btn.addEventListener("keyup", (e) => {
+        if (e.key === " " || e.key === "Enter") release()
+      })
+      btn.addEventListener("blur", release)
+    })
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) release()
+    })
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-hs]").forEach(init)
+</script>
+
+<style>
+  .hs {
+    margin: 0;
+    width: 100%;
+    color: var(--fg);
+  }
+  .hs-svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    touch-action: none;
+  }
+  .hs-lbl text {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    fill: var(--muted);
+  }
+  .hs-lbl .sub {
+    fill: var(--faint);
+    font-size: 10px;
+  }
+  .hs-lbl text[text-anchor="end"] {
+    text-anchor: end;
+  }
+  .hs-lbl text[text-anchor="middle"] {
+    text-anchor: middle;
+  }
+  .hs-frame rect,
+  .hs-fixed rect,
+  .hs-balance {
+    fill: var(--bg-sunken);
+    stroke: var(--line-strong);
+    stroke-width: 1.2;
+  }
+  .hs-frame circle,
+  .hs-pin {
+    fill: var(--muted);
+  }
+  .hs-frame line {
+    stroke: var(--muted);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  .hs-rest {
+    stroke: var(--faint);
+    stroke-width: 1;
+    stroke-dasharray: 1 5;
+  }
+  .hs-ghost {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 1;
+  }
+  .g1 {
+    opacity: 0.22;
+  }
+  .g2 {
+    opacity: 0.09;
+  }
+  .hs-twin {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 1.2;
+    opacity: 0.35;
+  }
+  .hs-string {
+    fill: none;
+    stroke: var(--fg);
+    stroke-width: 2;
+  }
+  .hs-wood,
+  .hs-molding,
+  .hs-key {
+    fill: var(--bg-raised);
+    stroke: var(--muted);
+    stroke-width: 1.2;
+  }
+  .hs-keycap {
+    fill: var(--bg-raised);
+    stroke: var(--fg);
+    stroke-width: 1.4;
+  }
+  .hs-wire {
+    stroke: var(--muted);
+    stroke-width: 1.6;
+  }
+  .hs-felt {
+    fill: var(--fg);
+  }
+  .hs-under {
+    fill: none;
+    stroke: var(--bg);
+    stroke-width: 1;
+    opacity: 0.45;
+  }
+  .hs-shank {
+    stroke: var(--muted);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .hs-knuckle {
+    fill: var(--fg-2, var(--fg));
+  }
+  .hs-jack {
+    fill: var(--bg-raised);
+    stroke: var(--muted);
+    stroke-width: 1.2;
+  }
+  [data-bars] rect {
+    fill: var(--fg);
+    opacity: 0.8;
+  }
+  .hs-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 12px;
+    margin-top: 10px;
+  }
+  .hs-play {
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  .hs-hint {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .hs figcaption {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    max-width: 60ch;
+    margin-inline: auto;
+  }
+</style>

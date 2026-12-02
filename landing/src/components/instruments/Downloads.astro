@@ -1,0 +1,136 @@
+---
+// One card per operating system from src/lib/instruments.ts. Until a release exists the cards
+// say so and link to the releases page, so nobody is sent to a file that is not there.
+import { downloads, release, hosts, links } from "../../lib/instruments"
+const ready = Boolean(release.version)
+---
+
+<div class="dl">
+  <p class="dl-status">
+    {ready ? (
+      <>
+        <strong>Version {release.version}</strong>
+        {release.date ? `, released ${release.date}` : ""}. Free and open source.
+      </>
+    ) : (
+      <>
+        <strong>Not available yet.</strong> {release.status.replace(/^Not released yet\.\s*/, "")}{" "}
+        <a href={links.releases}>Watch the releases page</a> to hear when it is out.
+      </>
+    )}
+  </p>
+  <ul class="dl-grid">
+    {downloads.map((d) => (
+      <li class={`dl-card${d.href ? "" : " dl-card--soon"}`}>
+        <div>
+          <h3>{d.os}</h3>
+          <p class="dl-needs">{d.needs}</p>
+          <p class="dl-formats mono">{d.formats.join(" · ")}</p>
+        </div>
+        {d.href ? (
+          <a class="btn btn--solid" href={d.href} download>
+            Download for {d.os}
+            {d.size ? <span class="mono dl-size">{d.size}</span> : null}
+          </a>
+        ) : (
+          <span class="btn dl-disabled" aria-disabled="true">Coming soon</span>
+        )}
+        <details>
+          <summary>How to install</summary>
+          <ol>
+            {d.install.map((step) => <li>{step}</li>)}
+          </ol>
+        </details>
+      </li>
+    ))}
+  </ul>
+  <p class="dl-hosts">
+    Works as a plugin inside a music program such as {hosts.slice(0, -1).join(", ")} or {hosts[hosts.length - 1]}.
+    A standalone app that needs no music program is planned.
+  </p>
+</div>
+
+<style>
+  .dl-status {
+    margin: 0 0 20px;
+    color: var(--fg-2);
+    max-width: 70ch;
+  }
+  .dl-status strong {
+    color: var(--fg);
+  }
+  .dl-status a,
+  .dl-hosts a {
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .dl-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+  }
+  @media (min-width: 760px) {
+    .dl-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .dl-card {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+    background: var(--bg-raised);
+  }
+  .dl-card h3 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+  }
+  .dl-needs {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--fg-2);
+  }
+  .dl-formats {
+    margin: 6px 0 0;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .dl-card .btn {
+    justify-content: center;
+  }
+  .dl-size {
+    margin-left: 8px;
+    font-size: 11px;
+    opacity: 0.75;
+  }
+  .dl-disabled {
+    opacity: 0.55;
+    cursor: default;
+    pointer-events: none;
+  }
+  details {
+    font-size: 14px;
+    color: var(--fg-2);
+  }
+  summary {
+    cursor: pointer;
+    color: var(--fg);
+  }
+  details ol {
+    margin: 10px 0 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 6px;
+  }
+  .dl-hosts {
+    margin: 20px 0 0;
+    font-size: 14px;
+    color: var(--muted);
+    max-width: 70ch;
+  }
+</style>
