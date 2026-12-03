@@ -37,6 +37,9 @@ const links = zh
       { href: "/people/", label: "People" },
     ]
   .map((l, i) => (de ? { ...l, label: ["Projekte", "Ansatz", "Blog", "Über uns", "Personen"][i] } : l))
+// Side projects get their own dropdown (a labelled group in the mobile menu).
+const sideLabel = zh ? "副项目" : de ? "Nebenprojekte" : "Side projects"
+const sideLinks = [{ href: de ? "/de/instruments/" : "/instruments/", label: "Instruments" }]
 const switchLabel = alternate?.label ?? (zh ? "English" : "中文")
 const switchHref = alternate?.href ?? other
 const switchLang = alternate?.lang ?? (zh ? "en" : "zh")
@@ -50,6 +53,14 @@ const switchLang = alternate?.lang ?? (zh ? "en" : "zh")
     <nav aria-label="Main">
       <ul>
         {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+        <li>
+          <details class="side">
+            <summary>{sideLabel}</summary>
+            <ul class="side-panel">
+              {sideLinks.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+            </ul>
+          </details>
+        </li>
         <li class="lang">
           <a href={switchHref} lang={switchLang}>{switchLabel}</a>
         </li>
@@ -71,6 +82,8 @@ const switchLang = alternate?.lang ?? (zh ? "en" : "zh")
         </summary>
         <ul class="menu-panel">
           {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+          <li class="group">{sideLabel}</li>
+          {sideLinks.map((l) => <li><a class="sub" href={l.href}>{l.label}</a></li>)}
           <li><a href={switchHref} lang={switchLang}>{switchLabel}</a></li>
           <li><a href="https://github.com/MathStruct">GitHub</a></li>
         </ul>
@@ -117,7 +130,8 @@ const switchLang = alternate?.lang ?? (zh ? "en" : "zh")
     margin: 0;
     padding: 0;
   }
-  ul a {
+  ul a,
+  .side summary {
     display: block;
     padding: 8px 14px;
     border-radius: 999px;
@@ -127,9 +141,53 @@ const switchLang = alternate?.lang ?? (zh ? "en" : "zh")
       color 0.2s var(--ease),
       background-color 0.2s var(--ease);
   }
-  ul a:hover {
+  ul a:hover,
+  .side summary:hover,
+  .side[open] summary {
     color: var(--fg);
     background: var(--bg-sunken);
+  }
+  .side {
+    position: relative;
+  }
+  .side summary {
+    list-style: none;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .side summary::-webkit-details-marker {
+    display: none;
+  }
+  .side summary::after {
+    content: " ▾";
+    font-size: 11px;
+  }
+  .side-panel,
+  .menu-panel {
+    position: absolute;
+    right: 0;
+    min-width: 200px;
+    flex-direction: column;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--bg-raised);
+    box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.35);
+  }
+  .side-panel {
+    top: 46px;
+  }
+  .side-panel a {
+    color: var(--fg);
+    border-radius: 8px;
+  }
+  .group {
+    padding: 8px 14px 2px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .menu-panel a.sub {
+    padding-left: 26px;
   }
   .lang a {
     color: var(--fg);
@@ -190,22 +248,13 @@ const switchLang = alternate?.lang ?? (zh ? "en" : "zh")
     transform: translateY(-3.25px) rotate(-45deg);
   }
   .menu-panel {
-    position: absolute;
-    right: 0;
     top: 50px;
-    min-width: 200px;
-    flex-direction: column;
-    padding: 8px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: var(--bg-raised);
-    box-shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.35);
   }
   .menu-panel a {
     color: var(--fg);
     border-radius: 8px;
   }
-  @media (max-width: 760px) {
+  @media (max-width: 900px) {
     nav {
       display: none;
     }
@@ -222,6 +271,14 @@ const switchLang = alternate?.lang ?? (zh ? "en" : "zh")
   const set = () => document.documentElement.classList.toggle("scrolled", scrollY > 8)
   addEventListener("scroll", set, { passive: true })
   set()
+  // close the side projects dropdown on a click elsewhere or Escape
+  const side = document.querySelector<HTMLDetailsElement>(".side")
+  addEventListener("click", (e) => {
+    if (side && !side.contains(e.target as Node)) side.open = false
+  })
+  addEventListener("keydown", (e) => {
+    if (side && e.key === "Escape") side.open = false
+  })
   // close the mobile menu after following one of its links
   document.querySelectorAll<HTMLAnchorElement>(".menu-panel a").forEach((a) =>
     a.addEventListener("click", () => a.closest("details")?.removeAttribute("open")),
