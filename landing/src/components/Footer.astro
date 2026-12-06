@@ -118,9 +118,29 @@ const year = new Date().getFullYear()
         Angaben gemäß § 5 DDG:<br />
         Daniel Boigk<br />
         Crinitzleithen 5<br />
-        08209 Auerbach
+        08209 Auerbach<br />
+        <span class="em" data-r="gro.tcurtshtam|musserpmi">impressum [at] mathstruct [dot] org</span>
       </address>
     </details>
+    <script>
+      // The address is never in the HTML as written: it is assembled from a reversed string
+      // only when someone opens the Impressum, which keeps most address harvesters away.
+      for (const d of document.querySelectorAll<HTMLDetailsElement>("details.impressum")) {
+        d.addEventListener(
+          "toggle",
+          () => {
+            const el = d.querySelector<HTMLElement>(".em[data-r]")
+            if (!el) return
+            const [domain, user] = el.dataset.r!.split("").reverse().join("").split("|").reverse()
+            const a = document.createElement("a")
+            a.href = "mai" + "lto:" + user + "@" + domain
+            a.textContent = user + "@" + domain
+            el.replaceChildren(a)
+          },
+          { once: true },
+        )
+      }
+    </script>
     <div class="wordmark" aria-hidden="true">MathStruct</div>
   </div>
 </footer>
