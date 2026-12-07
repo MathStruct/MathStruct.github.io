@@ -32,6 +32,9 @@ export const links = {
   hammer: `${VAULT}piano/piano-05-the-hammer`,
   decisions: `${VAULT}decisions/decisions`,
   salamander: "https://archive.org/details/SalamanderGrandPianoV3",
+  maestro: "https://magenta.tensorflow.org/datasets/maestro",
+  ccByNcSa: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  ccBy: "https://creativecommons.org/licenses/by/4.0/",
 }
 
 // ------------------------------------------------------------------- listen
@@ -43,16 +46,27 @@ export interface Sample {
   length?: string
   src?: string // an audio file URL (ogg, mp3, m4a); absent = placeholder
   kind: "render" | "played" | "comparison"
+  credit?: T // where the notes come from and the recording's licence, shown under the player
 }
 
 // The current renders come from the `listening` branch of the Instruments repository
 // (scripts/publish-demos.sh), so they refresh whenever the piano's sound changes.
+const MAESTRO_CREDIT: T = {
+  en: "Performance from the MAESTRO dataset (Hawthorne et al., 2019; International Piano-e-Competition). Recording licensed CC BY-NC-SA 4.0.",
+  de: "Darbietung aus dem MAESTRO-Datensatz (Hawthorne et al., 2019; International Piano-e-Competition). Aufnahme unter CC BY-NC-SA 4.0.",
+}
+const OWN_CREDIT: T = {
+  en: "Written for the demos. Recording licensed CC BY 4.0.",
+  de: "Für die Demos geschrieben. Aufnahme unter CC BY 4.0.",
+}
+
 export const samples: Sample[] = [
-  { title: { en: "Satie — Gymnopédie No. 1", de: "Satie — Gymnopédie Nr. 1" }, note: { en: "Slow, quiet chords: listen to how each one fades.", de: "Langsame, leise Akkorde: hören Sie, wie jeder verklingt." }, length: "1:34", src: `${LISTENING}satie-gymnopedie-1.ogg`, kind: "render" },
-  { title: { en: "Chopin — Prelude in E minor, Op. 28 No. 4", de: "Chopin — Prélude e-Moll, op. 28 Nr. 4" }, note: { en: "A soft melody over repeated left-hand chords, with the pedal.", de: "Eine leise Melodie über wiederholten Akkorden der linken Hand, mit Pedal." }, length: "1:34", src: `${LISTENING}chopin-prelude-op28-4.ogg`, kind: "render" },
-  { title: { en: "Bach — Prelude in C major, BWV 846", de: "Bach — Präludium C-Dur, BWV 846" }, note: { en: "Even broken chords across the middle of the keyboard.", de: "Gleichmäßig gebrochene Akkorde in der Mitte der Tastatur." }, length: "1:34", src: `${LISTENING}bach-prelude-c.ogg`, kind: "render" },
-  { title: { en: "Joplin — Maple Leaf Rag", de: "Joplin — Maple Leaf Rag" }, note: { en: "Fast, loud and bright: the hammer working hard.", de: "Schnell, laut und hell: die Hämmer haben viel zu tun." }, length: "1:19", src: `${LISTENING}joplin-maple-leaf-rag.ogg`, kind: "render" },
-  { title: { en: "Ballad voicings", de: "Balladen-Voicings" }, note: { en: "Jazz chords with long pedal.", de: "Jazz-Akkorde mit langem Pedal." }, length: "0:57", src: `${LISTENING}ballad.ogg`, kind: "render" },
+  { title: { en: "Schubert — Impromptu in G-flat major, Op. 90 No. 3", de: "Schubert — Impromptu Ges-Dur, op. 90 Nr. 3" }, note: { en: "A singing melody over soft, flowing triplets, held together by the pedal.", de: "Eine singende Melodie über leisen, fließenden Triolen, vom Pedal getragen." }, length: "1:34", src: `${LISTENING}schubert-impromptu-op90-3.ogg`, kind: "render", credit: MAESTRO_CREDIT },
+  { title: { en: "Chopin — Nocturne in D-flat major, Op. 27 No. 2", de: "Chopin — Nocturne Des-Dur, op. 27 Nr. 2" }, note: { en: "Wide left-hand arpeggios under an ornamented melody, with rubato.", de: "Weite Arpeggien der linken Hand unter einer verzierten Melodie, mit Rubato." }, length: "1:34", src: `${LISTENING}chopin-nocturne-op27-2.ogg`, kind: "render", credit: MAESTRO_CREDIT },
+  { title: { en: "Debussy — Reflets dans l'eau", de: "Debussy — Reflets dans l'eau" }, note: { en: "Pedalled washes of sound across the keyboard, from very soft to loud.", de: "Mit Pedal verschwimmende Klangflächen über die ganze Tastatur, von sehr leise bis laut." }, length: "1:34", src: `${LISTENING}debussy-reflets-dans-leau.ogg`, kind: "render", credit: MAESTRO_CREDIT },
+  { title: { en: "Bach — Prelude and Fugue in A major, BWV 864", de: "Bach — Präludium und Fuge A-Dur, BWV 864" }, note: { en: "Clear counterpoint, mostly without pedal: every voice audible.", de: "Klarer Kontrapunkt, meist ohne Pedal: jede Stimme hörbar." }, length: "1:34", src: `${LISTENING}bach-wtc1-prelude-fugue-a-bwv864.ogg`, kind: "render", credit: MAESTRO_CREDIT },
+  { title: { en: "Chopin — Étude in C-sharp minor, Op. 10 No. 4", de: "Chopin — Etüde cis-Moll, op. 10 Nr. 4" }, note: { en: "Fast and loud: the hammers working hard.", de: "Schnell und laut: die Hämmer haben viel zu tun." }, length: "1:04", src: `${LISTENING}chopin-etude-op10-4.ogg`, kind: "render", credit: MAESTRO_CREDIT },
+  { title: { en: "Ballad voicings", de: "Balladen-Voicings" }, note: { en: "Jazz chords with long pedal.", de: "Jazz-Akkorde mit langem Pedal." }, length: "0:57", src: `${LISTENING}ballad.ogg`, kind: "render", credit: OWN_CREDIT },
   { title: { en: "A pianist plays it", de: "Live gespielt" }, note: { en: "A recording of a real performance on a keyboard, through the plugin.", de: "Eine echte Darbietung auf einem Keyboard, aufgenommen durch das Plugin." }, kind: "played" },
   { title: { en: "Side by side with the recorded piano", de: "Im Vergleich mit dem aufgenommenen Flügel" }, note: { en: "The same notes: the original recording, then the model.", de: "Dieselben Töne: erst die Originalaufnahme, dann das Modell." }, kind: "comparison" },
 ]

@@ -109,12 +109,25 @@ const soon = L("Coming", "Kommt")
           </div>
           <p class="lede reveal" style="--d:.1s">
             {L(
-              "These pieces are played by the plugin from the score, with no recording of a piano in them. They are renders of the piano as it is today — strings and dampers, but not yet the soundboard or the room — and they are refreshed every time the sound improves.",
-              "Diese Stücke spielt das Plugin direkt nach Noten, ohne jede Klavieraufnahme. Sie zeigen das Klavier, wie es heute ist — Saiten und Dämpfer, aber noch ohne Resonanzboden und Raum — und werden jedes Mal erneuert, wenn der Klang besser wird.",
+              "These pieces are played by the plugin from the keystrokes of real pianists, recorded as MIDI, with no recording of a piano in them. They are renders of the piano as it is today — strings and dampers, but not yet the soundboard or the room — and they are refreshed every time the sound improves.",
+              "Diese Stücke spielt das Plugin nach den als MIDI aufgezeichneten Anschlägen echter Pianisten, ohne jede Klavieraufnahme. Sie zeigen das Klavier, wie es heute ist — Saiten und Dämpfer, aber noch ohne Resonanzboden und Raum — und werden jedes Mal erneuert, wenn der Klang besser wird.",
             )}
           </p>
         </div>
         <div class="reveal"><Listen lang={lang} /></div>
+        <p class="listen-licence reveal">
+          {lang === "de" ? "Die klassischen Stücke stammen aus dem " : "The classical performances come from the "}
+          <a href={links.maestro}>MAESTRO</a>
+          {lang === "de"
+            ? "-Datensatz (Hawthorne et al., „Enabling Factorized Piano Music Modeling and Generation with the MAESTRO Dataset“, ICLR 2019), gespielt beim International Piano-e-Competition; ihre Aufnahmen stehen unter "
+            : " dataset (Hawthorne et al., “Enabling Factorized Piano Music Modeling and Generation with the MAESTRO Dataset”, ICLR 2019), played at the International Piano-e-Competition; their recordings are licensed "}
+          <a href={links.ccByNcSa}>CC BY-NC-SA 4.0</a>
+          {lang === "de" ? ", die übrigen unter " : ", the others "}
+          <a href={links.ccBy}>CC BY 4.0</a>
+          {lang === "de"
+            ? ". Das Klaviermodell ist aus dem Salamander Grand Piano V3 von Alexander Holm (CC BY 3.0) gewonnen."
+            : ". The piano model is fitted from the Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0)."}
+        </p>
       </div>
     </section>
 
@@ -598,5 +611,14 @@ const soon = L("Coming", "Kommt")
     font-size: 13.5px;
     color: var(--fg-2);
     line-height: 1.5;
+  }
+  .listen-licence {
+    margin: 16px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+    max-width: 72ch;
+  }
+  .listen-licence a {
+    color: inherit;
   }
 </style>
