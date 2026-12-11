@@ -56,7 +56,6 @@ const faq = [
   { q: L("Is it a sample library?", "Ist das eine Sample-Bibliothek?"), a: L("No. A sample library plays back recordings of each note. This piano computes its sound while you play, from a physical description of strings, hammer and dampers. It is small to download, every note can be shaped, and notes interact the way they do on a real piano.", "Nein. Eine Sample-Bibliothek spielt Aufnahmen jedes Tons ab. Dieses Klavier berechnet seinen Klang, während Sie spielen, aus einer physikalischen Beschreibung von Saiten, Hammer und Dämpfern. Der Download ist klein, jeder Ton lässt sich formen, und die Töne beeinflussen sich wie bei einem echten Flügel.") },
   { q: L("Will my computer be fast enough?", "Ist mein Computer schnell genug?"), a: L("It is built to run on an ordinary current computer with all 88 keys sounding at once, and spreads the work over several cores when your music program allows it. Lower quality levels make it lighter still; a version for the Raspberry Pi is being measured.", "Es ist dafür gebaut, auf einem gewöhnlichen aktuellen Computer zu laufen, auch mit allen 88 Tasten gleichzeitig, und verteilt die Arbeit auf mehrere Kerne, wenn Ihr Musikprogramm es erlaubt. Niedrigere Qualitätsstufen machen es noch leichter; eine Fassung für den Raspberry Pi wird gerade vermessen.") },
   { q: L("What does it cost?", "Was kostet es?"), a: L("Nothing. It is free and open source (MIT licence). The piano model is fitted from the Salamander Grand Piano recordings by Alexander Holm (CC BY 3.0), credited with the download.", "Nichts. Es ist kostenlos und quelloffen (MIT-Lizenz). Das Klaviermodell ist aus den Salamander-Grand-Piano-Aufnahmen von Alexander Holm (CC BY 3.0) gewonnen, im Download genannt.") },
-  { q: L("Where do the pieces on this page come from?", "Woher stammen die Stücke auf dieser Seite?"), a: L("The five classical pieces are performances by pianists from the MAESTRO collection (recorded as MIDI on a Disklavier), so their renders may be shared non-commercially only (CC BY-NC-SA 4.0). Boogie and ballad were written for the demos (CC BY 4.0).", "Die fünf klassischen Stücke sind Darbietungen von Pianisten aus der MAESTRO-Sammlung (als MIDI auf einem Disklavier aufgenommen); ihre Renderings dürfen daher nur nicht kommerziell weitergegeben werden (CC BY-NC-SA 4.0). Boogie und Ballade wurden für die Demos geschrieben (CC BY 4.0).") },
   { q: L("Where can I report a problem or ask a question?", "Wo melde ich ein Problem oder stelle eine Frage?"), a: L("On the project's GitHub page, under Issues.", "Auf der GitHub-Seite des Projekts, unter „Issues“.") },
 ]
 const now = L("Now", "Jetzt")
@@ -115,12 +114,25 @@ const soon = L("Coming", "Kommt")
           </div>
           <p class="lede reveal" style="--d:.1s">
             {L(
-              "Pianists' performances, recorded as MIDI, played back through the piano — no recording of a piano in them. They are renders of the piano as it is today — strings, dampers, pedals, resonance and the noises of the mechanism, but not yet the room — and they are refreshed every time the sound improves.",
-              "Darbietungen von Pianisten, als MIDI aufgenommen und durch das Klavier abgespielt — ohne jede Klavieraufnahme. Sie zeigen das Klavier, wie es heute ist — Saiten, Dämpfer, Pedale, Resonanz und die Geräusche der Mechanik, aber noch ohne Raum — und werden jedes Mal erneuert, wenn der Klang besser wird.",
+              "These pieces are played by the plugin from the keystrokes of real pianists, recorded as MIDI, with no recording of a piano in them. They are renders of the piano as it is today — strings, dampers, pedals, resonance and the noises of the mechanism, but not yet the room — and they are refreshed every time the sound improves.",
+              "Diese Stücke spielt das Plugin nach den als MIDI aufgezeichneten Anschlägen echter Pianisten, ohne jede Klavieraufnahme. Sie zeigen das Klavier, wie es heute ist — Saiten, Dämpfer, Pedale, Resonanz und die Geräusche der Mechanik, aber noch ohne Raum — und werden jedes Mal erneuert, wenn der Klang besser wird.",
             )}
           </p>
         </div>
         <div class="reveal"><Listen lang={lang} /></div>
+        <p class="listen-licence reveal">
+          {lang === "de" ? "Die klassischen Stücke stammen aus dem " : "The classical performances come from the "}
+          <a href={links.maestro}>MAESTRO</a>
+          {lang === "de"
+            ? "-Datensatz (Hawthorne et al., „Enabling Factorized Piano Music Modeling and Generation with the MAESTRO Dataset“, ICLR 2019), gespielt beim International Piano-e-Competition; ihre Aufnahmen stehen unter "
+            : " dataset (Hawthorne et al., “Enabling Factorized Piano Music Modeling and Generation with the MAESTRO Dataset”, ICLR 2019), played at the International Piano-e-Competition; their recordings are licensed "}
+          <a href={links.ccByNcSa}>CC BY-NC-SA 4.0</a>
+          {lang === "de" ? ", die übrigen unter " : ", the others "}
+          <a href={links.ccBy}>CC BY 4.0</a>
+          {lang === "de"
+            ? ". Das Klaviermodell ist aus dem Salamander Grand Piano V3 von Alexander Holm (CC BY 3.0) gewonnen."
+            : ". The piano model is fitted from the Salamander Grand Piano V3 by Alexander Holm (CC BY 3.0)."}
+        </p>
       </div>
     </section>
 
@@ -604,5 +616,14 @@ const soon = L("Coming", "Kommt")
     font-size: 13.5px;
     color: var(--fg-2);
     line-height: 1.5;
+  }
+  .listen-licence {
+    margin: 16px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+    max-width: 72ch;
+  }
+  .listen-licence a {
+    color: inherit;
   }
 </style>
