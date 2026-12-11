@@ -25,23 +25,23 @@ const pipeline = page(lang, "pipeline")
 const compare: [string, string, string][] = [
   [L("Where the sound comes from", "Woher der Klang kommt"), L("Recordings of every note, played back", "Aufnahmen jedes Tons, abgespielt"), L("Strings, hammers and dampers, computed while you play", "Saiten, Hämmer und Dämpfer, berechnet während Sie spielen")],
   [L("Between two notes", "Zwischen zwei Tönen"), L("A jump from one recording to the next", "Ein Sprung von einer Aufnahme zur nächsten"), L("One instrument: the strings still ring when the next key falls", "Ein Instrument: Die Saiten klingen noch, wenn die nächste Taste fällt")],
-  [L("The pedal", "Das Pedal"), L("A second set of recordings, if any", "Ein zweiter Satz Aufnahmen, wenn überhaupt"), L("The dampers really lift; every released note keeps ringing", "Die Dämpfer heben sich wirklich; jeder losgelassene Ton klingt weiter")],
-  [L("Shaping the sound", "Den Klang formen"), L("Fixed at the recording session", "Bei der Aufnahme festgelegt"), L("Tuning, sustain and — soon — touch and tone, all real physics", "Stimmung, Sustain und — bald — Anschlag und Klangfarbe, alles echte Physik")],
-  [L("Download size", "Downloadgröße"), L("Often many gigabytes", "Oft viele Gigabyte"), L("A few megabytes", "Wenige Megabyte")],
+  [L("The pedal", "Das Pedal"), L("A second set of recordings, if any", "Ein zweiter Satz Aufnahmen, wenn überhaupt"), L("The dampers really lift, half-way too, and the other strings ring along", "Die Dämpfer heben sich wirklich, auch halb, und die übrigen Saiten klingen mit")],
+  [L("Shaping the sound", "Den Klang formen"), L("Fixed at the recording session", "Bei der Aufnahme festgelegt"), L("Tuning, touch, tone and resonance, down to a single note — all real physics", "Stimmung, Anschlag, Klangfarbe und Resonanz, bis hinab zum einzelnen Ton — alles echte Physik")],
+  [L("Download size", "Downloadgröße"), L("Often many gigabytes", "Oft viele Gigabyte"), L("Megabytes: the whole piano model is under 4 MB", "Megabyte: das ganze Klaviermodell hat unter 4 MB")],
 ]
 
 const steps = [
   { k: L("01 · Record", "01 · Aufnehmen"), t: L("A real instrument, measured", "Ein echtes Instrument, vermessen"), d: L("Recordings of a real instrument, note by note and from soft to loud, are analysed: which overtones each note has, how long each one rings.", "Aufnahmen eines echten Instruments, Ton für Ton und von leise bis laut, werden ausgewertet: welche Obertöne jeder Ton hat, wie lange jeder klingt.") },
   { k: L("02 · Fit", "02 · Anpassen"), t: L("A model learns to match it", "Ein Modell lernt, es zu treffen"), d: L("A physical model of the instrument is adjusted until it sounds like those recordings, across the whole keyboard.", "Ein physikalisches Modell des Instruments wird so lange angepasst, bis es wie diese Aufnahmen klingt, über die ganze Tastatur.") },
   { k: L("03 · Check", "03 · Prüfen"), t: L("Two programs, one answer", "Zwei Programme, ein Ergebnis"), d: L("The fitted model is saved in one file. The research program and the plugin must compute the same sound from it, and a test proves they do.", "Das angepasste Modell wird in einer Datei gespeichert. Forschungsprogramm und Plugin müssen daraus denselben Klang berechnen, und ein Test beweist, dass sie es tun.") },
-  { k: L("04 · Play", "04 · Spielen"), t: L("In your music program", "In Ihrem Musikprogramm"), d: L("The plugin computes the sound in real time, all 88 keys at once if you like, without dropouts.", "Das Plugin berechnet den Klang in Echtzeit, auf Wunsch alle 88 Tasten gleichzeitig, ohne Aussetzer.") },
+  { k: L("04 · Play", "04 · Spielen"), t: L("In your music program", "In Ihrem Musikprogramm"), d: L("The plugin, or the standalone app, computes the sound in real time, all 88 keys at once if you like, without dropouts.", "Das Plugin oder die eigenständige App berechnet den Klang in Echtzeit, auf Wunsch alle 88 Tasten gleichzeitig, ohne Aussetzer.") },
 ]
 
 const instruments = [
-  { k: L("01 · In development", "01 · In Entwicklung"), name: L("The piano", "Das Klavier"), tag: L("Listen now", "Jetzt anhören"), d: L("A concert grand: hammers, strings, dampers and the sustain pedal, measured from a real instrument. The first one, and the furthest along.", "Ein Konzertflügel: Hämmer, Saiten, Dämpfer und Haltepedal, an einem echten Instrument gemessen. Das erste und am weitesten fortgeschrittene."), href: piano },
-  { k: L("02 · Planned", "02 · Geplant"), name: L("The electric piano", "Das E-Piano"), tag: L("After the piano", "Nach dem Klavier"), d: L("Tines, reeds and pickups — the bell-like growl of the classic electric pianos.", "Klangzungen, Stäbe und Tonabnehmer — der glockige, knurrende Klang der klassischen E-Pianos.") },
-  { k: L("03 · Planned", "03 · Geplant"), name: L("The Hammond organ", "Die Hammondorgel"), tag: L("Later", "Später"), d: L("Drawbars, the rotating speaker and the key click, built from tonewheels instead of recordings.", "Zugriegel, der rotierende Lautsprecher und der Tastenklick, aus Tonrädern gebaut statt aus Aufnahmen.") },
-  { k: L("04 · Planned", "04 · Geplant"), name: L("The pipe organ", "Die Pfeifenorgel"), tag: L("Later", "Später"), d: L("Pipes, air and the room: the breath at the start of each note, and full chords that fill a church.", "Pfeifen, Wind und Raum: der Atem am Anfang jedes Tons und volle Akkorde, die eine Kirche füllen.") },
+  { k: L("01 · In development", "01 · In Entwicklung"), name: L("The piano", "Das Klavier"), tag: L("Listen now", "Jetzt anhören"), d: L("A concert grand: hammers, strings, dampers, all three pedals and the resonance between the strings, measured from a real instrument. It plays today; the first download is close.", "Ein Konzertflügel: Hämmer, Saiten, Dämpfer, alle drei Pedale und die Resonanz zwischen den Saiten, an einem echten Instrument gemessen. Es spielt schon; der erste Download ist nah."), href: piano },
+  { k: L("02 · Planned", "02 · Geplant"), name: L("The electric piano", "Das E-Piano"), tag: L("After the piano · explained", "Nach dem Klavier · erklärt"), d: L("Tines, reeds and pickups — the bell-like growl of the classic electric pianos. How they work is already written down.", "Klangzungen, Stäbe und Tonabnehmer — der glockige, knurrende Klang der klassischen E-Pianos. Wie sie funktionieren, ist schon aufgeschrieben."), href: links.epiano },
+  { k: L("03 · Planned", "03 · Geplant"), name: L("The Hammond organ", "Die Hammondorgel"), tag: L("Later · explained", "Später · erklärt"), d: L("Drawbars, the rotating speaker and the key click, built from tonewheels instead of recordings. How it works is already written down.", "Zugriegel, der rotierende Lautsprecher und der Tastenklick, aus Tonrädern gebaut statt aus Aufnahmen. Wie sie funktioniert, ist schon aufgeschrieben."), href: links.hammond },
+  { k: L("04 · Planned", "04 · Geplant"), name: L("The pipe organ", "Die Pfeifenorgel"), tag: L("Later · explained", "Später · erklärt"), d: L("Pipes, air and the room: the breath at the start of each note, and full chords that fill a church. How it works is already written down.", "Pfeifen, Wind und Raum: der Atem am Anfang jedes Tons und volle Akkorde, die eine Kirche füllen. Wie sie funktioniert, ist schon aufgeschrieben."), href: links.organ },
   { k: L("05 · Planned", "05 · Geplant"), name: L("The synthesizer", "Der Synthesizer"), tag: L("Later", "Später"), d: L("Each instrument rebuilt as a synthesizer you can take apart and repatch, next to its physical model.", "Jedes Instrument noch einmal als Synthesizer, den Sie zerlegen und neu verschalten können, neben seinem physikalischen Modell.") },
 ]
 ---
@@ -145,8 +145,8 @@ const instruments = [
             <h2 class="reveal" style="--d:.05s">{L("Five instruments, ", "Fünf Instrumente, ")}<span class="serif">{L("one at a time.", "eines nach dem anderen.")}</span></h2>
           </div>
           <p class="lede reveal" style="--d:.1s" set:html={L(
-            `Each instrument is built the same way, and the next one starts when the one before it is ready to play. The <a href="${links.roadmap}">roadmap</a> shows where each one stands.`,
-            `Jedes Instrument entsteht auf dieselbe Weise, und das nächste beginnt, wenn das vorige spielbereit ist. Die <a href="${links.roadmap}">Roadmap</a> zeigt, wo jedes steht.`,
+            `Each instrument is built the same way, and the next one starts when the one before it is finished; all of them will live in one plugin and one app. The <a href="${links.roadmap}">roadmap</a> shows where each one stands.`,
+            `Jedes Instrument entsteht auf dieselbe Weise, und das nächste beginnt, wenn das vorige fertig ist; alle werden in einem Plugin und einer App wohnen. Die <a href="${links.roadmap}">Roadmap</a> zeigt, wo jedes steht.`,
           )} />
         </div>
         <ul class="line-up">
@@ -209,8 +209,8 @@ const instruments = [
               {release.version
                 ? L("Free downloads for Windows, macOS and Linux, with install steps for each.", "Kostenlose Downloads für Windows, macOS und Linux, jeweils mit Installationsschritten.")
                 : L(
-                    "Downloads for Windows, macOS and Linux will be on the piano page, with simple install steps for each. Until then you can listen to it, and follow along on GitHub.",
-                    "Die Downloads für Windows, macOS und Linux erscheinen auf der Klavierseite, jeweils mit einfachen Installationsschritten. Bis dahin können Sie es anhören und die Entwicklung auf GitHub verfolgen.",
+                    "Downloads for Windows, macOS and Linux — the plugin and a standalone app — will be on the piano page, with simple install steps for each. They are built and checked already; until the first version is out you can listen to it, and follow along on GitHub.",
+                    "Die Downloads für Windows, macOS und Linux — Plugin und eigenständige App — erscheinen auf der Klavierseite, jeweils mit einfachen Installationsschritten. Gebaut und geprüft werden sie schon; bis die erste Version erscheint, können Sie es anhören und die Entwicklung auf GitHub verfolgen.",
                   )}
             </p>
           </div>
@@ -230,8 +230,8 @@ const instruments = [
           <h2 class="reveal" style="--d:.05s">{L("Every part, ", "Jedes Teil, ")}<span class="serif">{L("written down.", "aufgeschrieben.")}</span></h2>
           <p class="reveal" style="--d:.1s">
             {L(
-              "The documentation is the project's notebook, open to everyone: how a piano works, from a single string to the room it stands in; what each instrument will do; the decisions and their reasons; and the roadmap.",
-              "Die Dokumentation ist das offene Notizbuch des Projekts: wie ein Flügel funktioniert, von einer einzelnen Saite bis zum Raum, in dem er steht; was jedes Instrument können wird; die Entscheidungen und ihre Gründe; und die Roadmap. Sie ist auf Englisch.",
+              "The documentation is the project's notebook, open to everyone: how a piano works, from a single string to the room it stands in — and likewise the electric piano, the Hammond organ and the pipe organ; what each instrument will do; the decisions and their reasons; and the roadmap.",
+              "Die Dokumentation ist das offene Notizbuch des Projekts: wie ein Flügel funktioniert, von einer einzelnen Saite bis zum Raum, in dem er steht — und ebenso E-Piano, Hammondorgel und Pfeifenorgel; was jedes Instrument können wird; die Entscheidungen und ihre Gründe; und die Roadmap. Sie ist auf Englisch.",
             )}
           </p>
           <div class="cta reveal" style="--d:.14s">
@@ -253,7 +253,7 @@ const instruments = [
           <a class="sib reveal" href={pipeline} style="--d:.14s">
             <span class="mono sib-k">{L("For the technically curious", "Für technisch Interessierte")}</span>
             <span class="sib-t">{L("Julia learns, Rust plays", "Julia lernt, Rust spielt")}</span>
-            <span class="sib-d">{L("The model file, the tests that tie the two languages together, the sample-rate story.", "Die Modelldatei, die Tests, die beide Sprachen verbinden, und die Geschichte der Abtastraten.")}</span>
+            <span class="sib-d">{L("The model file, the tests that tie the two languages together, why every sample rate sounds the same.", "Die Modelldatei, die Tests, die beide Sprachen verbinden, und warum jede Abtastrate gleich klingt.")}</span>
           </a>
         </div>
       </div>
