@@ -54,8 +54,8 @@ const hostList = `${hosts.slice(0, -1).join(", ")} ${de ? "oder" : "or"} ${hosts
   </ul>
   <p class="dl-hosts">
     {de
-      ? `Läuft als Plugin in einem Musikprogramm wie ${hostList}. Eine eigenständige App, die kein Musikprogramm braucht, ist geplant.`
-      : `Works as a plugin inside a music program such as ${hostList}. A standalone app that needs no music program is planned.`}
+      ? `Läuft als CLAP-Plugin in einem Musikprogramm wie ${hostList}; VST3 und AU (für Logic) folgen. Jeder Download enthält außerdem eine eigenständige App, die ohne Musikprogramm direkt von einem MIDI-Keyboard spielt; sie wird bisher im Terminal gestartet.`
+      : `Works as a CLAP plugin inside a music program such as ${hostList}; VST3 and AU (for Logic) come later. Each download also has a standalone app that plays straight from a MIDI keyboard without a music program; for now it is started from a terminal.`}
   </p>
 </div>
 

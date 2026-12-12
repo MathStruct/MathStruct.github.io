@@ -31,6 +31,13 @@ export const links = {
   series: `${VAULT}piano/piano-00-overview`,
   hammer: `${VAULT}piano/piano-05-the-hammer`,
   decisions: `${VAULT}decisions/decisions`,
+  pipeline: `${VAULT}architecture/model-pipeline`,
+  modelFile: `${VAULT}architecture/piano-model-file`,
+  standalone: `${VAULT}backlog/platform/t-026-standalone-app`,
+  // the explanatory series written ahead of the next three instruments
+  epiano: `${VAULT}electric-piano/electric-piano-00-overview`,
+  hammond: `${VAULT}hammond-organ/hammond-organ-00-overview`,
+  organ: `${VAULT}pipe-organ/pipe-organ-00-overview`,
   salamander: "https://archive.org/details/SalamanderGrandPianoV3",
   maestro: "https://magenta.tensorflow.org/datasets/maestro",
   ccByNcSa: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
@@ -66,6 +73,7 @@ export const samples: Sample[] = [
   { title: { en: "Debussy — Reflets dans l'eau", de: "Debussy — Reflets dans l'eau" }, note: { en: "Pedalled washes of sound across the keyboard, from very soft to loud.", de: "Mit Pedal verschwimmende Klangflächen über die ganze Tastatur, von sehr leise bis laut." }, length: "1:34", src: `${LISTENING}debussy-reflets-dans-leau.ogg`, kind: "render", credit: MAESTRO_CREDIT },
   { title: { en: "Bach — Prelude and Fugue in A major, BWV 864", de: "Bach — Präludium und Fuge A-Dur, BWV 864" }, note: { en: "Clear counterpoint, mostly without pedal: every voice audible.", de: "Klarer Kontrapunkt, meist ohne Pedal: jede Stimme hörbar." }, length: "1:34", src: `${LISTENING}bach-wtc1-prelude-fugue-a-bwv864.ogg`, kind: "render", credit: MAESTRO_CREDIT },
   { title: { en: "Chopin — Étude in C-sharp minor, Op. 10 No. 4", de: "Chopin — Etüde cis-Moll, op. 10 Nr. 4" }, note: { en: "Fast and loud: the hammers working hard.", de: "Schnell und laut: die Hämmer haben viel zu tun." }, length: "1:04", src: `${LISTENING}chopin-etude-op10-4.ogg`, kind: "render", credit: MAESTRO_CREDIT },
+  { title: { en: "Boogie in C", de: "Boogie in C" }, note: { en: "A rolling left hand in the bass, played hard and fast.", de: "Eine rollende linke Hand im Bass, kräftig und schnell." }, length: "0:57", src: `${LISTENING}boogie.ogg`, kind: "render", credit: OWN_CREDIT },
   { title: { en: "Ballad voicings", de: "Balladen-Voicings" }, note: { en: "Jazz chords with long pedal.", de: "Jazz-Akkorde mit langem Pedal." }, length: "0:57", src: `${LISTENING}ballad.ogg`, kind: "render", credit: OWN_CREDIT },
   { title: { en: "A pianist plays it", de: "Live gespielt" }, note: { en: "A recording of a real performance on a keyboard, through the plugin.", de: "Eine echte Darbietung auf einem Keyboard, aufgenommen durch das Plugin." }, kind: "played" },
   { title: { en: "Side by side with the recorded piano", de: "Im Vergleich mit dem aufgenommenen Flügel" }, note: { en: "The same notes: the original recording, then the model.", de: "Dieselben Töne: erst die Originalaufnahme, dann das Modell." }, kind: "comparison" },
@@ -83,22 +91,42 @@ export interface Screen {
 
 export const screens: Screen[] = [
   {
-    title: { en: "The editor today", de: "Das Fenster heute" },
+    title: { en: "Play", de: "Spielen" },
     caption: {
-      en: "Tuning, string sustain and output level; the meters; the 88 keys, which light up as they sound and show which strings are free to ring.",
-      de: "Stimmung, Saitensustain und Ausgangspegel; die Pegelanzeigen; die 88 Tasten, die beim Klingen aufleuchten und zeigen, welche Saiten frei schwingen.",
+      en: "Tuning, touch, string sustain and output level; the meters; the three pedals; and the 88 keys, which you can play with the mouse and which show what is held, what is sounding and which strings are free to ring.",
+      de: "Stimmung, Anschlag, Saitensustain und Ausgangspegel; die Pegelanzeigen; die drei Pedale; und die 88 Tasten, die sich mit der Maus spielen lassen und zeigen, was gehalten wird, was klingt und welche Saiten frei schwingen.",
     },
-    src: "/instruments/piano-editor-2026-12.png",
+    src: "/instruments/piano-play-2026-12.png",
     width: 720,
     height: 400,
   },
-  { title: { en: "Play view", de: "Spielansicht" }, caption: { en: "The redesigned editor: the controls you need while playing, the pedals and the keyboard.", de: "Das neu gestaltete Fenster: was Sie beim Spielen brauchen, die Pedale und die Tastatur." } },
-  { title: { en: "Edit view", de: "Bearbeitungsansicht" }, caption: { en: "Choose a note, then one of its strings, and shape its tuning and decay.", de: "Wählen Sie einen Ton, dann eine seiner Saiten, und formen Sie Stimmung und Ausklang." } },
+  {
+    title: { en: "Edit", de: "Bearbeiten" },
+    caption: {
+      en: "Choose a note and shape it on its own: tuning, level, brightness, sustain, release and hammer contact.",
+      de: "Einen Ton wählen und ihn für sich formen: Stimmung, Pegel, Helligkeit, Sustain, Ausklang und Hammerkontakt.",
+    },
+    src: "/instruments/piano-edit-2026-12.png",
+    width: 720,
+    height: 400,
+  },
+  {
+    title: { en: "Presets", de: "Presets" },
+    caption: {
+      en: "Factory and your own presets, and your whole setup saved to a file — note edits and tuning included — to open in another project.",
+      de: "Werks- und eigene Presets, und Ihre ganze Einstellung als Datei — mit Ton-Bearbeitungen und Stimmung —, um sie in einem anderen Projekt zu öffnen.",
+    },
+    src: "/instruments/piano-presets-2026-12.png",
+    width: 720,
+    height: 400,
+  },
 ]
 
 // ---------------------------------------------------------------- download
 // One entry per platform. Set `href` (and `file`, `size`) when a release exists; until then the
-// card says what to expect. `formats` are the plugin formats that platform's download contains.
+// card says what to expect. `formats` are what that platform's archive contains: the CLAP plugin
+// and the standalone app (VST3 and AU come later, through clap-wrapper). The steps follow
+// release/INSTALL.txt in the Instruments repository.
 export interface Download {
   os: "Windows" | "macOS" | "Linux"
   needs: T
@@ -114,43 +142,45 @@ export const release = {
   date: undefined as string | undefined,
   // shown while there is no release
   status: {
-    en: "The piano plays and is being tuned; the first download comes when it has been checked in real music programs on all three systems.",
-    de: "Das Klavier spielt bereits und wird noch abgestimmt; der erste Download kommt, sobald es in echten Musikprogrammen auf allen drei Systemen geprüft ist.",
+    en: "The piano plays, and the downloads for all three systems are already built and checked automatically; the first version is published once the piano has been tried in real music programs.",
+    de: "Das Klavier spielt, und die Downloads für alle drei Systeme werden bereits automatisch gebaut und geprüft; die erste Version erscheint, sobald das Klavier in echten Musikprogrammen ausprobiert ist.",
   } as T,
 }
 
 export const downloads: Download[] = [
   {
     os: "Windows",
-    needs: { en: "Windows 10 or 11, 64-bit", de: "Windows 10 oder 11, 64 Bit" },
-    formats: ["CLAP", "VST3"],
+    needs: { en: "Windows, 64-bit (Intel or AMD)", de: "Windows, 64 Bit (Intel oder AMD)" },
+    formats: ["CLAP", "Standalone"],
     install: [
       { en: "Download and unzip the file.", de: "Datei herunterladen und entpacken." },
-      { en: "Copy the plugin into C:\\Program Files\\Common Files\\CLAP (or \\VST3).", de: "Das Plugin nach C:\\Program Files\\Common Files\\CLAP (bzw. \\VST3) kopieren; der Explorer zeigt den Ordner als „Programme › Gemeinsame Dateien“." },
-      { en: "Restart your music program and look for “MathStruct Piano”.", de: "Musikprogramm neu starten und nach „MathStruct Piano“ suchen." },
+      { en: "Copy Instruments.clap into C:\\Program Files\\Common Files\\CLAP (create the folder if it is missing).", de: "Instruments.clap nach C:\\Program Files\\Common Files\\CLAP kopieren (den Ordner anlegen, falls er fehlt); der Explorer zeigt ihn als „Programme › Gemeinsame Dateien“." },
+      { en: "The plugin is not signed: if Windows warns, choose “More info”, then “Run anyway”.", de: "Das Plugin ist nicht signiert: Warnt Windows, „Weitere Informationen“ und dann „Trotzdem ausführen“ wählen." },
+      { en: "Restart your music program and look for “Instruments Piano”.", de: "Musikprogramm neu starten und nach „Instruments Piano“ suchen." },
     ],
   },
   {
     os: "macOS",
-    needs: { en: "macOS 12 or later, Apple silicon or Intel", de: "macOS 12 oder neuer, Apple Silicon oder Intel" },
-    formats: ["CLAP", "VST3", "AU"],
+    needs: { en: "macOS 11 or later, Apple silicon or Intel", de: "macOS 11 oder neuer, Apple Silicon oder Intel" },
+    formats: ["CLAP", "Standalone"],
     install: [
-      { en: "Download and open the file.", de: "Datei herunterladen und öffnen." },
-      { en: "Drag the plugin into the Plug-Ins folder shown in the window.", de: "Das Plugin in den angezeigten Plug-Ins-Ordner ziehen." },
-      { en: "Restart your music program and look for “MathStruct Piano”.", de: "Musikprogramm neu starten und nach „MathStruct Piano“ suchen." },
+      { en: "Download and unzip the file.", de: "Datei herunterladen und entpacken." },
+      { en: "Copy the whole Instruments.clap into ~/Library/Audio/Plug-Ins/CLAP.", de: "Das ganze Instruments.clap nach ~/Library/Audio/Plug-Ins/CLAP kopieren." },
+      { en: "The plugin is not notarised by Apple: if you trust the download, allow it once with the Terminal command in INSTALL.txt.", de: "Das Plugin ist nicht von Apple notarisiert: Wenn Sie dem Download vertrauen, erlauben Sie es einmal mit dem Terminal-Befehl aus INSTALL.txt." },
+      { en: "Restart your music program and look for “Instruments Piano”.", de: "Musikprogramm neu starten und nach „Instruments Piano“ suchen." },
     ],
   },
   {
     os: "Linux",
-    needs: { en: "64-bit x86, a recent distribution", de: "64-Bit-x86, eine aktuelle Distribution" },
-    formats: ["CLAP", "VST3"],
+    needs: { en: "64-bit Intel/AMD or ARM (Raspberry Pi too); glibc 2.35 or newer", de: "64 Bit Intel/AMD oder ARM (auch Raspberry Pi); glibc 2.35 oder neuer" },
+    formats: ["CLAP", "Standalone"],
     install: [
       { en: "Download and unpack the file.", de: "Datei herunterladen und entpacken." },
-      { en: "Copy the plugin into ~/.clap (or ~/.vst3).", de: "Das Plugin nach ~/.clap (bzw. ~/.vst3) kopieren." },
-      { en: "Restart your music program and look for “MathStruct Piano”.", de: "Musikprogramm neu starten und nach „MathStruct Piano“ suchen." },
+      { en: "Copy Instruments.clap into ~/.clap.", de: "Instruments.clap nach ~/.clap kopieren." },
+      { en: "Restart your music program and look for “Instruments Piano”. The plugin's window needs X11 (or XWayland) and OpenGL.", de: "Musikprogramm neu starten und nach „Instruments Piano“ suchen. Das Fenster des Plugins braucht X11 (oder XWayland) und OpenGL." },
     ],
   },
 ]
 
-// Hosts the plugin is meant to be checked in; shown as plain names.
-export const hosts = ["Bitwig Studio", "Reaper", "Ardour", "FL Studio", "Studio One", "Logic Pro (AU)"]
+// Music programs that load CLAP plugins; shown as plain names.
+export const hosts = ["Bitwig Studio", "Reaper", "FL Studio", "Studio One", "Ardour"]

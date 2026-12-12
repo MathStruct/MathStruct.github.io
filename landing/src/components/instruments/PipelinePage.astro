@@ -2,7 +2,8 @@
 // The pipeline page, in English (/instruments/pipeline) and German (/de/instruments/pipeline):
 // how Instruments' models are trained in Julia and run in Rust — the model file (safetensors +
 // manifest), golden vectors, sample-rate handling. Facts from the Instruments vault
-// (model-pipeline, ADR-0003/0007). Every text is given in both languages, L(english, german).
+// (model-pipeline, piano-model-file, ADR-0003/0007/0009) and the model directories in models/piano/.
+// The piano is a modal and a physical model, not an SSM: SSMs come with the synthesizer (Spec 002). Every text is given in both languages, L(english, german).
 import Layout from "../../layouts/Layout.astro"
 import Nav from "../Nav.astro"
 import Footer from "../Footer.astro"
@@ -20,52 +21,55 @@ const links = {
   piano: page(lang, "piano"),
   repo: shared.repo,
   vault: shared.docs,
-  pipelineNote: `${shared.docs}architecture/model-pipeline`,
+  pipelineNote: shared.pipeline,
 }
 
 const julia = [
-  { t: L("Fitting, not guessing", "Anpassen statt raten"), d: L("Per-note analysis pulls partials, decays and beat rates out of each recorded note; a differentiable model of the instrument is fitted to them with gradient descent — decay curves across the whole keyboard, hammer force per velocity, unison detunes.", "Eine Analyse pro Ton holt Teiltöne, Abklingzeiten und Schwebungsraten aus jeder aufgenommenen Note; ein differenzierbares Modell des Instruments wird per Gradientenabstieg daran angepasst — Abklingkurven über die ganze Tastatur, Hammerkraft je Anschlagstärke, Verstimmung der Chöre.") },
-  { t: "Lux, Zygote, Enzyme", d: L("Explicit parameters as a nested NamedTuple: walked into named tensors on export without a graph trace. Gradients by Zygote or Enzyme; CUDA and Reactant when the fit wants a GPU.", "Explizite Parameter als verschachteltes NamedTuple, beim Export ohne Graph-Trace in benannte Tensoren überführt. Gradienten mit Zygote oder Enzyme; CUDA und Reactant, wenn die Anpassung eine GPU braucht.") },
-  { t: L("The reference recurrence", "Die Referenz-Rekursion"), d: L("Training uses the fast parallel scan; export uses the same per-sample loop Rust will run. Golden vectors come from the recurrence, so scan-vs-recurrence mismatches are caught before Rust is involved.", "Das Training nutzt den schnellen parallelen Scan; der Export dieselbe Schleife pro Sample, die Rust ausführt. Die Golden Vectors stammen aus der Rekursion, so fallen Abweichungen zwischen Scan und Rekursion auf, bevor Rust beteiligt ist.") },
+  { t: L("Fitting, not guessing", "Anpassen statt raten"), d: L("Per-note analysis pulls partials, decays and beat rates out of every recorded note; models of the piano are then fitted to them by gradient descent — decay laws across the whole keyboard, the attack's noise, the dampers, the pedal and key noises, and for the physical model its hammer, strings and soundboard.", "Eine Analyse pro Ton holt Teiltöne, Abklingzeiten und Schwebungsraten aus jeder aufgenommenen Note; Modelle des Klaviers werden dann per Gradientenabstieg daran angepasst — Abklinggesetze über die ganze Tastatur, das Rauschen des Anschlags, die Dämpfer, Pedal- und Tastengeräusche, und beim physikalischen Modell Hammer, Saiten und Resonanzboden.") },
+  { t: "Enzyme, Optimisers, FFTW", d: L("Gradients by Enzyme — for the physical model an exact reverse-mode adjoint through every sample, with the hammer's contact differentiated through its Newton solve; Optimisers.jl for the steps; FFTW for the analysis.", "Gradienten mit Enzyme — beim physikalischen Modell ein exakter Rückwärts-Adjungierter durch jedes Sample, der Kontakt des Hammers durch seinen Newton-Löser hindurch differenziert; Optimisers.jl für die Schritte; FFTW für die Analyse.") },
+  { t: L("Checked on what it did not see", "Geprüft an Ungesehenem"), d: L("Keys and touch levels are held out of each fit, and the result is measured on them and on 50 performances by pianists before it may ship. Julia then renders the golden vectors from its own reference model.", "Tasten und Anschlagstufen werden aus jeder Anpassung herausgehalten, und das Ergebnis wird an ihnen und an 50 Darbietungen von Pianisten gemessen, bevor es ausgeliefert werden darf. Danach rendert Julia die Golden Vectors aus seinem eigenen Referenzmodell.") },
 ]
 
 const rust = [
-  { t: L("Hand-written inference", "Handgeschriebene Inferenz"), d: L("No ONNX, no runtime: an SSM at inference is one recurrence per sample plus a few nonlinearities. Hand-written Rust with preallocated f32 arrays is shorter than any runtime integration — and SIMD-vectorises.", "Kein ONNX, keine Laufzeitumgebung: Ein SSM ist bei der Inferenz eine Rekursion pro Sample plus ein paar Nichtlinearitäten. Handgeschriebenes Rust mit vorab angelegten f32-Arrays ist kürzer als jede Runtime-Anbindung — und lässt sich mit SIMD vektorisieren.") },
-  { t: L("Allocation-free, by construction", "Allokationsfrei, per Konstruktion"), d: L("The Processor trait forbids allocation, locks and I/O in event/render. Weights and state are laid out in initialize; the audio thread only multiplies.", "Das Processor-Trait verbietet Allokationen, Locks und I/O in event/render. Gewichte und Zustand werden in initialize angelegt; der Audio-Thread multipliziert nur.") },
-  { t: L("The loader checks everything", "Der Loader prüft alles"), d: L("Tensor names, shapes and dtypes are the contract: the Rust loader verifies every tensor against what the architecture version expects and refuses anything else.", "Tensornamen, Formen und Datentypen sind der Vertrag: Der Rust-Loader prüft jeden Tensor gegen das, was die Architekturversion erwartet, und lehnt alles andere ab.") },
+  { t: L("Hand-written inference", "Handgeschriebene Inferenz"), d: L("No ONNX, no runtime: the measured piano is a bank of decaying complex one-poles, one per partial, run with SIMD; the physical piano adds coupled strings, a modal soundboard and a nonlinear felt hammer solved by Newton's method each sample.", "Kein ONNX, keine Laufzeitumgebung: Das gemessene Klavier ist eine Bank abklingender komplexer Einpol-Filter, einer pro Teilton, mit SIMD gerechnet; das physikalische Klavier fügt gekoppelte Saiten, einen modalen Resonanzboden und einen nichtlinearen Filzhammer hinzu, den das Newton-Verfahren in jedem Sample löst.") },
+  { t: L("Allocation-free, by construction", "Allokationsfrei, per Konstruktion"), d: L("Everything is laid out when the plugin is activated; event and render never allocate, lock or touch a file, and a test fails if they do. Parameter changes are recomputed on a worker thread and swapped in without waiting.", "Alles wird beim Aktivieren des Plugins angelegt; event und render allozieren nie, sperren nie und lesen keine Datei, und ein Test schlägt fehl, wenn doch. Parameteränderungen werden in einem Hilfs-Thread neu berechnet und ohne Warten eingewechselt.") },
+  { t: L("The loader checks everything", "Der Loader prüft alles"), d: L("Tensor names, shapes and dtypes are the contract, and so are their values: the Rust loader checks every tensor against what the format version expects — frequencies below Nyquist, decays positive, every value in its range — and refuses anything else.", "Tensornamen, Formen und Datentypen sind der Vertrag, und ebenso ihre Werte: Der Rust-Loader prüft jeden Tensor gegen das, was die Formatversion erwartet — Frequenzen unter Nyquist, positive Abklingraten, jeder Wert in seinem Bereich — und lehnt alles andere ab.") },
 ]
 
 const rates = [
-  { k: "Export", t: L("Continuous time", "Kontinuierliche Zeit"), d: L("Λ, B, C, D and log Δ leave Julia as learned — in continuous time, at the training rate.", "Λ, B, C, D und log Δ verlassen Julia, wie sie gelernt wurden — in kontinuierlicher Zeit, zur Trainingsrate.") },
-  { k: L("Load", "Laden"), t: L("Discretise at the host's rate", "Diskretisieren zur Rate des Hosts"), d: L("In Rust, at initialize: Ā = exp(ΛΔ′), B̄ = Λ⁻¹(Ā − I)B, with Δ′ = Δ · f_train / f_host.", "In Rust, bei initialize: Ā = exp(ΛΔ′), B̄ = Λ⁻¹(Ā − I)B, mit Δ′ = Δ · f_train / f_host.") },
-  { k: L("Result", "Ergebnis"), t: L("Trained at 48, correct at 96", "Trainiert bei 48, korrekt bei 96"), d: L("44.1, 48, 88.2, 96, 192 kHz: the same instrument, not a resampled one. Time constants are physics, not baked into the weights.", "44,1, 48, 88,2, 96, 192 kHz: dasselbe Instrument, kein umgerechnetes. Zeitkonstanten sind Physik und nicht in die Gewichte eingebacken.") },
+  { k: "Export", t: L("Continuous time", "Kontinuierliche Zeit"), d: L("Every partial leaves Julia as a frequency f in hertz and a decay σ per second — SI units, no sample rate in them.", "Jeder Teilton verlässt Julia als Frequenz f in Hertz und Abklingrate σ pro Sekunde — SI-Einheiten, ohne Abtastrate.") },
+  { k: L("Load", "Laden"), t: L("Discretise at the host's rate", "Diskretisieren zur Rate des Hosts"), d: L("In Rust, at activate: each partial becomes the pole p = exp((−σ + 2πi·f) / f_host); partials above the host's Nyquist are dropped.", "In Rust, beim Aktivieren: Jeder Teilton wird zum Pol p = exp((−σ + 2πi·f) / f_Host); Teiltöne über der Nyquist-Frequenz des Hosts entfallen.") },
+  { k: L("Result", "Ergebnis"), t: L("Fitted at 48, correct at 96", "Angepasst bei 48, korrekt bei 96"), d: L("44.1, 48, 88.2, 96, 192 kHz: the same instrument, not a resampled one. Nothing is resampled; time constants are physics, not baked into the weights.", "44,1, 48, 88,2, 96, 192 kHz: dasselbe Instrument, kein umgerechnetes. Nichts wird umgetastet; Zeitkonstanten sind Physik und nicht in die Gewichte eingebacken.") },
 ]
 
 const handoffCode = de
-  ? `models/piano/1.2.0/
-  manifest.toml      # Architekturname + Version, Hyperparameter, Umgang mit
-                     # Abtastraten, Tensorliste mit Formen, Trainings-Commit,
-                     # Datensatz-Hash, Lizenz + Quellen
-  model.safetensors  # alle Gewichte, f32, little-endian, benannt "layers.0.A_log"
-  golden.safetensors # Eingaben und erwartete Ausgaben für die Paritätstests
+  ? `models/piano/salamander-c5/2026-12-09/
+  manifest.toml      # Format piano-modal v8, Modellart (measured-modal
+                     # oder physical), Tasten, Anschlagstufen, Referenzrate,
+                     # Anpassungs-Commit + Hash des Julia-Manifests,
+                     # Lizenz + Quellen
+  model.safetensors  # Frequenzen, Abklingraten, Anregung je Taste und
+                     # Teilton; f32, zeilenweise, 3,4 MB
+  golden.safetensors # Anschläge und Pedal, und was Julia daraus rendert
   LICENSE
-  ATTRIBUTION.md     # die Daten, aus denen dieses Klavier gewonnen ist`
-  : `models/piano/1.2.0/
-  manifest.toml      # architecture name + version, hyperparameters, sample-rate
-                     # handling, tensor list with shapes, training commit,
-                     # dataset hash, licence + sources
-  model.safetensors  # all weights, f32, little-endian, named "layers.0.A_log"
-  golden.safetensors # inputs and expected outputs, for the parity tests
+  ATTRIBUTION.md     # die Aufnahmen, aus denen dieses Klavier gewonnen ist`
+  : `models/piano/salamander-c5/2026-12-09/
+  manifest.toml      # format piano-modal v8, model kind (measured-modal
+                     # or physical), keys, touch layers, reference rate,
+                     # fit commit + Julia manifest hash, licence + sources
+  model.safetensors  # frequencies, decays, excitation per key and
+                     # partial; f32, row-major, 3.4 MB
+  golden.safetensors # strikes and pedalling, and what Julia renders from them
   LICENSE
-  ATTRIBUTION.md     # the data this piano was fitted from, named on the box`
+  ATTRIBUTION.md     # the recordings this piano was fitted from, named on the box`
 
 const guarantees = [
-  L("Golden vectors: the same inputs pushed through Julia and through Rust give the same outputs, bit for bit, in CI", "Golden Vectors: Dieselben Eingaben durch Julia und durch Rust ergeben dieselben Ausgaben, Bit für Bit, in der CI"),
+  L("Golden vectors: the same strikes and pedalling rendered by Julia and by Rust agree to within 10⁻⁴ of the peak, in blocks of 1, 64 and 513 samples, on every push", "Golden Vectors: Dieselben Anschläge und Pedalbewegungen, von Julia und von Rust gerendert, stimmen bis auf 10⁻⁴ des Spitzenwerts überein, in Blöcken von 1, 64 und 513 Samples, bei jedem Push"),
   L("The column-major/row-major seam is tested against the raw bytes of hand-checked matrices", "Die Naht zwischen spalten- und zeilenweiser Speicherung wird gegen die Rohbytes von Hand geprüfter Matrizen getestet"),
   L("A model file without licence and sources is refused at export time", "Eine Modelldatei ohne Lizenz und Quellen wird schon beim Export abgelehnt"),
   L("Sample-rate correctness by construction: continuous parameters, discretised at load", "Korrekte Abtastraten per Konstruktion: kontinuierliche Parameter, beim Laden diskretisiert"),
-  L("clap-validator runs over every bundled plugin before it ships", "clap-validator prüft jedes gebündelte Plugin, bevor es ausgeliefert wird"),
-  L("The in-process CLAP host exercises the plugin in tests: params, state, ports, GUI", "Ein CLAP-Host im Testprozess prüft das Plugin: Parameter, Zustand, Ports, GUI"),
+  L("clap-validator runs on every push and over every release archive; a test of the plugin's window runs on every push", "clap-validator läuft bei jedem Push und über jedes Release-Archiv; ein Test des Plugin-Fensters bei jedem Push"),
+  L("The in-process CLAP host exercises the plugin in tests: params, state, presets, ports, GUI", "Ein CLAP-Host im Testprozess prüft das Plugin: Parameter, Zustand, Presets, Ports, GUI"),
 ]
 ---
 
@@ -111,14 +115,14 @@ const guarantees = [
               <rect x="30" y="60" width="170" height="250" rx="14" />
               <text class="p-k" x="115" y="92" text-anchor="middle">Julia</text>
               <text class="p-s" x="115" y="118" text-anchor="middle">{L("fit · train", "anpassen · trainieren")}</text>
-              <text class="p-s" x="115" y="140" text-anchor="middle">{L("parallel scans", "parallele Scans")}</text>
+              <text class="p-s" x="115" y="140" text-anchor="middle">{L("gradients · Enzyme", "Gradienten · Enzyme")}</text>
               <text class="p-s" x="115" y="162" text-anchor="middle">export</text>
             </g>
             <g class="p-side">
               <rect x="360" y="60" width="170" height="250" rx="14" />
               <text class="p-k" x="445" y="92" text-anchor="middle">Rust</text>
               <text class="p-s" x="445" y="118" text-anchor="middle">{L("load · check", "laden · prüfen")}</text>
-              <text class="p-s" x="445" y="140" text-anchor="middle">{L("per-sample recurrence", "Rekursion pro Sample")}</text>
+              <text class="p-s" x="445" y="140" text-anchor="middle">{L("modal resonators", "modale Resonatoren")}</text>
               <text class="p-s" x="445" y="162" text-anchor="middle">{L("audio thread", "Audio-Thread")}</text>
             </g>
             <g class="p-file">
@@ -152,8 +156,8 @@ const guarantees = [
           </div>
           <p class="lede reveal" style="--d:.1s">
             {L(
-              "safetensors: a JSON header plus raw tensor bytes — no pickle, no code execution, memory-mappable. The manifest beside it carries the architecture version, the hyperparameters, the training commit, the dataset hash, and the licence and sources of the data the model was fitted from. Every version of this shape is on disk in the repository:",
-              "safetensors: ein JSON-Header plus rohe Tensorbytes — kein Pickle, keine Codeausführung, per Memory-Map ladbar. Das Manifest daneben enthält die Architekturversion, die Hyperparameter, den Trainings-Commit, den Datensatz-Hash sowie Lizenz und Quellen der Daten, aus denen das Modell gewonnen wurde. Jede Version liegt in dieser Form im Repository:",
+              "safetensors: a JSON header plus raw tensor bytes — no pickle, no code execution, memory-mappable. The manifest beside it carries the format version, the model's dimensions, the commit it was fitted at, and the licence and sources of the data it was fitted from. Every model the plugin plays is a directory of this shape in the repository:",
+              "safetensors: ein JSON-Header plus rohe Tensorbytes — kein Pickle, keine Codeausführung, per Memory-Map ladbar. Das Manifest daneben enthält die Formatversion, die Abmessungen des Modells, den Commit, bei dem es angepasst wurde, sowie Lizenz und Quellen der Daten, aus denen es gewonnen wurde. Jedes Modell, das das Plugin spielt, liegt als Verzeichnis dieser Form im Repository:",
             )}
           </p>
         </div>
@@ -167,15 +171,15 @@ const guarantees = [
             <ul class="ticks">
               {de ? (
                 <>
-                  <li><span><strong>Namen und Formen.</strong> Vorhandensein, Form und Datentyp jedes Tensors werden gegen die Erwartung der Architekturversion geprüft — alles andere wird beim Laden abgelehnt.</span></li>
-                  <li><span><strong>Versioniert.</strong> Das Manifest nennt die Architekturversion; eine Änderung in Rust, die Ausgaben ändert, erhöht sie.</span></li>
+                  <li><span><strong>Namen und Formen.</strong> Vorhandensein, Form, Datentyp und Wertebereich jedes Tensors werden gegen die Erwartung der Formatversion geprüft — alles andere wird beim Laden abgelehnt.</span></li>
+                  <li><span><strong>Versioniert.</strong> Das Manifest nennt Format und Formatversion (heute <code class="mono">piano-modal</code> v8); eine Änderung, die Ausgaben ändert, erhöht sie auf beiden Seiten.</span></li>
                   <li><span><strong>Index-kompatibel.</strong> Ein <code class="mono">A[i, j]</code> in Julia ist <code class="mono">A[i-1][j-1]</code> in Rust — die Form bleibt, die Bytes werden umsortiert, getestet an von Hand geprüften Matrizen.</span></li>
                   <li><span><strong>Lizenziert.</strong> Der Export lehnt ein Manifest ohne Lizenz und Quellen ab; die Quellenangabe wird mit dem Modell ausgeliefert.</span></li>
                 </>
               ) : (
                 <>
-                  <li><span><strong>Names and shapes.</strong> Every tensor's presence, shape and dtype is checked against what the architecture version expects — anything else is refused at load.</span></li>
-                  <li><span><strong>Versioned.</strong> The manifest names the architecture version; a Rust change that changes outputs bumps it.</span></li>
+                  <li><span><strong>Names and shapes.</strong> Every tensor's presence, shape, dtype and range is checked against what the format version expects — anything else is refused at load.</span></li>
+                  <li><span><strong>Versioned.</strong> The manifest names the format and its version (today <code class="mono">piano-modal</code> v8); a change that changes outputs bumps it on both sides.</span></li>
                   <li><span><strong>Index-compatible.</strong> A Julia <code class="mono">A[i, j]</code> is <code class="mono">A[i-1][j-1]</code> in Rust — the shape is kept, the bytes permuted, tested against hand-checked matrices.</span></li>
                   <li><span><strong>Licensed.</strong> Export refuses a manifest without licence and sources; attribution ships with the model.</span></li>
                 </>
@@ -196,8 +200,8 @@ const guarantees = [
           </div>
           <p class="lede reveal" style="--d:.1s">
             {L(
-              "Julia gets the tools that make fitting pleasant — autodiff, GPU, a REPL. Rust gets the obligations of real time — no allocation, no locks, no surprises. Neither drags the other's world across the seam.",
-              "Julia bekommt die Werkzeuge, die das Anpassen angenehm machen — Autodiff, GPU, eine REPL. Rust bekommt die Pflichten der Echtzeit — keine Allokation, keine Locks, keine Überraschungen. Keine Seite zieht die Welt der anderen über die Naht.",
+              "Julia gets the tools that make fitting pleasant — autodiff, fast analysis, a REPL. Rust gets the obligations of real time — no allocation, no locks, no surprises. Neither drags the other's world across the seam.",
+              "Julia bekommt die Werkzeuge, die das Anpassen angenehm machen — Autodiff, schnelle Analyse, eine REPL. Rust bekommt die Pflichten der Echtzeit — keine Allokation, keine Locks, keine Überraschungen. Keine Seite zieht die Welt der anderen über die Naht.",
             )}
           </p>
         </div>
@@ -212,7 +216,7 @@ const guarantees = [
             ))}
           </div>
           <div class="side reveal" style="--d:.06s">
-            <h3 class="col-h mono">Rust · crates/dsp</h3>
+            <h3 class="col-h mono">Rust · crates/piano</h3>
             {rust.map((f, i) => (
               <div class="side-item" style={`--d:${0.04 * i}s`}>
                 <h4>{f.t}</h4>
@@ -234,8 +238,8 @@ const guarantees = [
           </div>
           <p class="lede reveal" style="--d:.1s">
             {L(
-              "A model trained at 48 kHz and run at 96 kHz is wrong unless its time constants are rescaled. Continuous-time state-space models solve this at the root: what is exported is continuous, and the discrete step happens where the host's rate is known.",
-              "Ein Modell, das bei 48 kHz trainiert und bei 96 kHz ausgeführt wird, ist falsch, wenn seine Zeitkonstanten nicht umgerechnet werden. Zeitkontinuierliche Zustandsraummodelle lösen das an der Wurzel: Exportiert wird kontinuierlich, und der diskrete Schritt geschieht dort, wo die Rate des Hosts bekannt ist.",
+              "A model fitted at 48 kHz and run at 96 kHz is wrong unless its time constants are rescaled. The piano solves this at the root: what is exported is continuous, and the discrete step happens where the host's rate is known. The state-space models planned for the synthesizer will travel the same way.",
+              "Ein Modell, das bei 48 kHz angepasst und bei 96 kHz ausgeführt wird, ist falsch, wenn seine Zeitkonstanten nicht umgerechnet werden. Das Klavier löst das an der Wurzel: Exportiert wird kontinuierlich, und der diskrete Schritt geschieht dort, wo die Rate des Hosts bekannt ist. Die für den Synthesizer geplanten Zustandsraummodelle reisen genauso.",
             )}
           </p>
         </div>
@@ -279,8 +283,8 @@ const guarantees = [
           <h2 class="reveal" style="--d:.05s">{L("The decisions, ", "Die Entscheidungen, ")}<span class="serif">{L("with their reasons.", "mit ihren Gründen.")}</span></h2>
           <p class="reveal" style="--d:.1s">
             {L(
-              "Every choice above is an architecture decision record in the documentation — CLAP first with clack, the DSP core free of plugin types, Julia trains and Rust infers over safetensors, egui for the editor, licences named on every model — each with the options it beat.",
-              "Jede Entscheidung oben ist als Architecture Decision Record in der Dokumentation festgehalten — CLAP zuerst mit clack, ein DSP-Kern ohne Plugin-Typen, Julia trainiert und Rust spielt über safetensors, egui für das Fenster, Lizenzen an jedem Modell — jeweils mit den Alternativen, die sie verdrängt hat. Die Dokumentation ist auf Englisch.",
+              "Every choice above is an architecture decision record in the documentation — CLAP first with clack, the DSP core free of plugin types, Julia trains and Rust infers over safetensors, egui for the editor, licences named on every model, one plugin for all instruments — each with the options it beat.",
+              "Jede Entscheidung oben ist als Architecture Decision Record in der Dokumentation festgehalten — CLAP zuerst mit clack, ein DSP-Kern ohne Plugin-Typen, Julia trainiert und Rust spielt über safetensors, egui für das Fenster, Lizenzen an jedem Modell, ein Plugin für alle Instrumente — jeweils mit den Alternativen, die sie verdrängt hat. Die Dokumentation ist auf Englisch.",
             )}
           </p>
           <div class="cta reveal" style="--d:.14s">
