@@ -10,8 +10,17 @@ interface Props {
   path?: string
   /** social preview image, from the site root */
   image?: string
+  /** the tab icon, from the site root (the Instruments pages use their 𝄞) */
+  icon?: string
 }
-const { title, description, lang = "en", path = "/", image = "/static/og-image.png" } = Astro.props
+const {
+  title,
+  description,
+  lang = "en",
+  path = "/",
+  image = "/static/og-image.png",
+  icon = "/favicon.svg",
+} = Astro.props
 const url = new URL(path, Astro.site)
 ---
 
@@ -23,7 +32,7 @@ const url = new URL(path, Astro.site)
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={url} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href={icon} type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title="MathStruct blog" href="/index.xml" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
