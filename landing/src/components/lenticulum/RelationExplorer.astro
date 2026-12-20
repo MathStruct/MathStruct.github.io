@@ -419,12 +419,22 @@ const aria = label ?? (zh ? "从圆上的点习得的关系，可向任意方向
         startQuery()
       }),
     )
-    const pos = (e: PointerEvent) => {
+    const pos = (e: { clientX: number; clientY: number }) => {
       const r = canvas.getBoundingClientRect()
       return [fromPx(e.clientX - r.left), fromPy(e.clientY - r.top)] as [number, number]
     }
     const near = (z: [number, number]) =>
       (q === "x" && Math.abs(toPx(z[0]) - toPx(clamp)) < 14) || (q === "y" && Math.abs(toPy(z[1]) - toPy(clamp)) < 14)
+    // On a phone the page scrolls over the canvas (touch-action: pan-y); only a touch that
+    // starts on the clamp line is kept from scrolling, so that it can drag the line instead.
+    canvas.addEventListener(
+      "touchstart",
+      (e) => {
+        const t = e.touches[0]
+        if (e.touches.length === 1 && near(pos(t))) e.preventDefault()
+      },
+      { passive: false },
+    )
     canvas.addEventListener("pointerdown", (e) => {
       const z = pos(e)
       if (near(z)) {
@@ -475,7 +485,7 @@ const aria = label ?? (zh ? "从圆上的点习得的关系，可向任意方向
     display: block;
     width: 100%;
     aspect-ratio: 1;
-    touch-action: none;
+    touch-action: pan-y;
   }
   .rx--interactive .rx-canvas {
     border: 1px solid var(--line);
