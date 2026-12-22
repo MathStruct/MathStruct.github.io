@@ -16,6 +16,9 @@ export default {
   math: ["typst", "katex"],
   // bylines link to the people pages of this very site
   peoplePages: "people/",
+  // pages that landing/ adds after the build (site/build.sh), so that links to them are not taken
+  // for broken: a folder stands for all below it
+  addedPaths: ["about", "projects/", "instruments/", "de/instruments/", "zh/"],
   footerLinks: {
     GitHub: "https://github.com/MathStruct",
     "Lenticulum.jl": "https://mathstruct.org/Lenticulum.jl/",
