@@ -3,7 +3,7 @@
 The organisation website for [MathStruct](https://github.com/MathStruct). The front page, the about page and
 a few promotional pages (`/projects/lenticulum-jl`, `/projects/lenticulumLM`, `/projects/sophia`, `/projects/sophialang`, `/projects/moonkale`, `/projects/category-theory-ml-wiki`) are a small [Astro](https://astro.build)
 site in `landing/`; everything else (blog, projects,
-people, notes) is built with [Quartz 4](https://quartz.jzhao.xyz) from an Obsidian vault, in the
+people, notes) is built with [icosahedrite](https://github.com/MathStruct/Icosahedrite) from an Obsidian vault, in the
 same style as the project wikis.
 
 **Live site:** <https://mathstruct.org/>
@@ -22,7 +22,7 @@ same style as the project wikis.
 │   ├── guides/        #   authoring guide
 │   └── templates/     #   Obsidian templates (not published)
 ├── landing/           # the front page and promotional pages (Astro)
-├── site/              # this site's Quartz config; the engine is MathStruct/quartz
+├── site/              # this site's options; the engine is MathStruct/Icosahedrite
 └── .github/workflows/ # build and deploy to GitHub Pages
 ```
 
@@ -60,8 +60,8 @@ math: typst               # optional; omit for LaTeX/KaTeX
 
 ## Front page
 
-`landing/` is an Astro project. `site/build.sh` builds it after Quartz and copies
-`landing/dist/` over Quartz's output, so each Astro page replaces the Quartz page at the same
+`landing/` is an Astro project. `site/build.sh` builds it after the vault and copies
+`landing/dist/` over the output, so each Astro page replaces the vault's page at the same
 address (plus `/assets/` and `/favicon.svg`):
 
 - `src/pages/index.astro`: the front page, `mathstruct.org/`;
@@ -94,11 +94,11 @@ address (plus `/assets/` and `/favicon.svg`):
 A page here keeps its Markdown note in `content/` for the site's search, graph and link
 previews; keep the two in step. A folder in `public/` must not have the name of a page
 (`projects/lenticulum-jl/`), or GitHub Pages serves the folder instead of the page. It is black and white, with a light and a dark
-theme that share Quartz's `theme` setting, so a choice made on one page holds on all of them.
+theme that share the engine's `theme` setting, so a choice made on one page holds on all of them.
 
 - The project list is `landing/src/lib/projects.ts`; keep it in step with `content/projects/`.
 - The latest three blog posts are read from `content/blog/` at build time: nothing to update.
-- `content/index.md` is not shown as a page any more, but it still feeds Quartz's search.
+- `content/index.md` is not shown as a page any more, but it still feeds the site's search.
 
 ```bash
 cd landing && npm install && npm run dev    # http://localhost:4321, reloads as you edit
@@ -107,10 +107,10 @@ cd landing && npm install && npm run dev    # http://localhost:4321, reloads as 
 ## Local preview
 
 ```bash
-site/build.sh --serve      # needs git and Node 22+
+site/build.sh --serve      # needs git and Node 22.18+
 ```
 
-Then open <http://localhost:8080>; it rebuilds as you edit. In this mode `/` is Quartz's
+Then open <http://localhost:8080>; it rebuilds as you edit. In this mode `/` is the engine's
 rendering of `content/index.md`, not the Astro front page (see above). `site/build.sh` alone
 builds everything, front page included, into `site/public/`.
 
@@ -120,24 +120,23 @@ building anything.
 
 ## Deployment
 
-Pushing to `master` triggers `.github/workflows/deploy.yml`, which builds with
-Quartz and publishes to GitHub Pages. For the site to live at
+Pushing to `master` triggers `.github/workflows/deploy.yml`, which builds the
+site and publishes to GitHub Pages. For the site to live at
 `https://mathstruct.github.io/`, the repository must be named
 **`MathStruct.github.io`** and Pages must be set to deploy from GitHub Actions
 (the workflow enables that automatically on first run). If you host it under a
-different repository name, update `baseUrl` in `site/quartz.config.ts` to
+different repository name, update `baseUrl` in `site/site.config.ts` to
 match — for example `mathstruct.github.io/website`.
 
-## Quartz
+## The engine
 
-The site is built with [MathStruct's Quartz](https://github.com/MathStruct/quartz),
-shared by all MathStruct sites: Quartz 4 plus our plugins (TikZ with dark-mode
-variants, Markdown Tabs, per-formula Typst/LaTeX, bylines) and a preset with the
+The site is built with [icosahedrite](https://github.com/MathStruct/Icosahedrite),
+shared by all MathStruct sites, with our plugins (TikZ with dark-mode
+variants, Markdown Tabs, per-formula Typst/LaTeX, bylines) and the
 shared theme and layout. `site/` holds only what is particular to this site:
 
-- `quartz.config.ts` and `quartz.layout.ts` — a call to the preset (title,
-  address, footer links, giscus, the blog list on the front page);
-- `build.sh` — fetches the shared Quartz into `site/.quartz/` (gitignored) and
+- `site.config.ts` — its options (title, address, footer links, giscus);
+- `build.sh` — fetches the engine into `site/.quartz/` (gitignored) and
   builds;
 - `.tikz-cache/` — rendered diagrams, committed.
 - `redirects/` — copied into the built site as it is: `mathstruct.org/sophia`
@@ -146,6 +145,6 @@ shared theme and layout. `site/` holds only what is particular to this site:
   `eit/` and `EIT/` forward to the ModularEIT wiki on danielboigk.github.io (not
   linked from the site).
 
-A change to the plugins or the theme goes to MathStruct/quartz and reaches every
+A change to the plugins or the theme goes to MathStruct/Icosahedrite and reaches every
 site on its next build; see its
-[MATHSTRUCT.md](https://github.com/MathStruct/quartz/blob/main/MATHSTRUCT.md).
+[MATHSTRUCT.md](https://github.com/MathStruct/Icosahedrite/blob/main/MATHSTRUCT.md).

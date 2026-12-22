@@ -6,7 +6,7 @@ tags:
 ---
 
 The site is an [Obsidian](https://obsidian.md) vault published with
-[Quartz 4](https://quartz.jzhao.xyz). Open the repository root as a vault and
+[icosahedrite](https://github.com/MathStruct/Icosahedrite). Open the repository root as a vault and
 write markdown in `content/`; pushing to `master` rebuilds and deploys.
 
 ## Frontmatter
@@ -177,15 +177,15 @@ vault:
 ## Previewing locally
 
 ```bash
-site/build.sh --serve      # needs git and Node 22+
+site/build.sh --serve      # needs git and Node 22.18+
 ```
 
 Then open <http://localhost:8080>. The server watches `content/` and rebuilds on
-save. The first run downloads the shared Quartz and its dependencies, which
+save. The first run downloads the site engine and its dependencies, which
 takes a minute.
 
 Rather not build it yourself? Open a pull request: CI builds the site and
 attaches it to the run as the `site` artifact (on the pull request, *Checks →
 Deploy site to GitHub Pages → Summary → Artifacts*). Download it, unzip, and
-serve the folder with `npx serve <folder>` (Quartz's links leave out `.html`,
+serve the folder with `npx serve <folder>` (the site's links leave out `.html`,
 which `serve` fills in and a plain file server does not).
