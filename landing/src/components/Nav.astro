@@ -39,7 +39,10 @@ const links = zh
   .map((l, i) => (de ? { ...l, label: ["Projekte", "Ansatz", "Blog", "Über uns", "Personen"][i] } : l))
 // Side projects get their own dropdown (a labelled group in the mobile menu).
 const sideLabel = zh ? "副项目" : de ? "Nebenprojekte" : "Side projects"
-const sideLinks = [{ href: de ? "/de/instruments/" : "/instruments/", label: "Instruments" }]
+const sideLinks = [
+  { href: de ? "/de/instruments/" : "/instruments/", label: "Instruments" },
+  { href: "/projects/icosahedrite", label: "icosahedrite" },
+]
 const switchLabel = alternate?.label ?? (zh ? "English" : "中文")
 const switchHref = alternate?.href ?? other
 const switchLang = alternate?.lang ?? (zh ? "en" : "zh")
