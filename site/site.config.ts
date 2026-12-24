@@ -16,9 +16,12 @@ export default {
   math: ["typst", "katex"],
   // bylines link to the people pages of this very site
   peoplePages: "people/",
-  // pages that landing/ adds after the build (site/build.sh), so that links to them are not taken
-  // for broken: a folder stands for all below it
-  addedPaths: ["about", "projects/", "instruments/", "de/instruments/", "zh/"],
+  // the front page, the about and people pages and the promotional pages: Astro files, each in place
+  // of the note at its address
+  pages: "../landing",
+  // the pages of landing/src/pages/zh/people/[slug].astro, whose names the engine does not know, so
+  // that links to them are not taken for broken
+  addedPaths: ["zh/people/"],
   footerLinks: {
     GitHub: "https://github.com/MathStruct",
     "Lenticulum.jl": "https://mathstruct.org/Lenticulum.jl/",

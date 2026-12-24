@@ -1,10 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs"
-import { fileURLToPath } from "node:url"
 import { join } from "node:path"
 
 // Blog posts are Quartz pages (content/blog/); the front page only lists them. Their frontmatter
 // is plain enough (scalars and lists) to read without a YAML library.
-const BLOG = fileURLToPath(new URL("../../../content/blog/", import.meta.url))
+// The engine says where the vault is (mathstruct/site.sh).
+const BLOG = join(process.env.ICOSAHEDRITE_VAULT!, "blog")
 
 export interface Post {
   slug: string

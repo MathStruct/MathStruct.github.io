@@ -1,7 +1,7 @@
 name: Deploy site to GitHub Pages
 
 # Builds the site with site/build.sh (icosahedrite, MathStruct's site engine, https://github.com/MathStruct/Icosahedrite,
-# plus the Astro front page in landing/)
+# with the Astro pages in landing/)
 # and deploys it on every push to master. A pull request is built too, without deploying: the
 # rendered site is attached to the run as the "site" artifact, so a change can be looked at
 # before it is merged (download, unzip, `npx serve <folder>`).
