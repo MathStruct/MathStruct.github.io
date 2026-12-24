@@ -1,6 +1,6 @@
 ---
-// Sound samples from src/lib/instruments.ts: a player for each ready sample, a "coming" card for
-// each slot without a file yet.
+// Sound samples from src/lib/instruments.ts: a player for each ready sample (and a second one for
+// its room version, when there is one), a "coming" card for each slot without a file yet.
 import { samples, tr, type Lang, type Sample } from "../../lib/instruments"
 interface Props {
   items?: Sample[]
@@ -22,7 +22,18 @@ const kindLabel = de
         <p>{tr(s.note, lang)}</p>
         {s.credit && <p class="track-credit">{tr(s.credit, lang)}</p>}
       </div>
-      {s.src ? (
+      {s.src && s.room ? (
+        <div class="players">
+          <span class="player-k mono">{de ? "Trocken" : "Dry"}</span>
+          <audio controls preload="none" src={s.src}>
+            <a href={s.src}>{de ? "Aufnahme herunterladen" : "Download the recording"}</a>
+          </audio>
+          <span class="player-k mono">{de ? "Im Raum" : "In a room"}</span>
+          <audio controls preload="none" src={s.room}>
+            <a href={s.room}>{de ? "Aufnahme im Raum herunterladen" : "Download the room version"}</a>
+          </audio>
+        </div>
+      ) : s.src ? (
         <audio controls preload="none" src={s.src}>
           <a href={s.src}>{de ? "Aufnahme herunterladen" : "Download the recording"}</a>
         </audio>
@@ -78,6 +89,18 @@ const kindLabel = de
   .track p.track-credit {
     margin-top: 8px;
     font-size: 12px;
+    color: var(--muted);
+  }
+  .players {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .player-k {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     color: var(--muted);
   }
   audio {

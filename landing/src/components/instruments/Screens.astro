@@ -1,6 +1,6 @@
 ---
 // Screenshots of the editor from src/lib/instruments.ts; a slot without an image shows a framed
-// placeholder of the same proportions (720 × 400, the editor's default size).
+// placeholder of the same proportions (1100 × 600, the size the screenshots are taken at).
 import { screens, tr, type Lang, type Screen } from "../../lib/instruments"
 interface Props {
   items?: Screen[]
@@ -48,13 +48,13 @@ const soon = lang === "de" ? "Bildschirmfoto folgt" : "Screenshot coming soon"
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: 720 / 400;
+    aspect-ratio: 1100 / 600;
     border: 1px solid var(--line-strong);
     border-radius: 10px;
     background: var(--bg-sunken);
   }
   .shot--main img {
-    max-width: 720px;
+    max-width: 1100px;
     margin-inline: auto;
   }
   .shot-empty {
@@ -72,7 +72,7 @@ const soon = lang === "de" ? "Bildschirmfoto folgt" : "Screenshot coming soon"
   }
   .shot--main figcaption {
     margin-inline: auto;
-    max-width: 720px;
+    max-width: 1100px;
   }
   figcaption strong {
     color: var(--fg);
