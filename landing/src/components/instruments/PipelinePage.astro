@@ -25,7 +25,7 @@ const links = {
 }
 
 const julia = [
-  { t: L("Fitting, not guessing", "Anpassen statt raten"), d: L("Per-note analysis pulls partials, decays and beat rates out of every recorded note; models of the piano are then fitted to them by gradient descent — decay laws across the whole keyboard, the attack's noise, the dampers, the pedal and key noises, and for the physical model its hammer, strings and soundboard.", "Eine Analyse pro Ton holt Teiltöne, Abklingzeiten und Schwebungsraten aus jeder aufgenommenen Note; Modelle des Klaviers werden dann per Gradientenabstieg daran angepasst — Abklinggesetze über die ganze Tastatur, das Rauschen des Anschlags, die Dämpfer, Pedal- und Tastengeräusche, und beim physikalischen Modell Hammer, Saiten und Resonanzboden.") },
+  { t: L("Fitting, not guessing", "Anpassen statt raten"), d: L("Per-note analysis pulls partials, decays and beat rates out of every recorded note; models of the piano are then fitted to them by gradient descent — decay laws across the whole keyboard, the attack's noise, the dampers, the pedal and key noises, and for the physical model its hammer, strings and soundboard. Four further pianos are generated from published measurements of real designs instead of recordings.", "Eine Analyse pro Ton holt Teiltöne, Abklingzeiten und Schwebungsraten aus jeder aufgenommenen Note; Modelle des Klaviers werden dann per Gradientenabstieg daran angepasst — Abklinggesetze über die ganze Tastatur, das Rauschen des Anschlags, die Dämpfer, Pedal- und Tastengeräusche, und beim physikalischen Modell Hammer, Saiten und Resonanzboden. Vier weitere Klaviere entstehen aus veröffentlichten Messungen echter Bauarten statt aus Aufnahmen.") },
   { t: "Enzyme, Optimisers, FFTW", d: L("Gradients by Enzyme — for the physical model an exact reverse-mode adjoint through every sample, with the hammer's contact differentiated through its Newton solve; Optimisers.jl for the steps; FFTW for the analysis.", "Gradienten mit Enzyme — beim physikalischen Modell ein exakter Rückwärts-Adjungierter durch jedes Sample, der Kontakt des Hammers durch seinen Newton-Löser hindurch differenziert; Optimisers.jl für die Schritte; FFTW für die Analyse.") },
   { t: L("Checked on what it did not see", "Geprüft an Ungesehenem"), d: L("Keys and touch levels are held out of each fit, and the result is measured on them and on 50 performances by pianists before it may ship. Julia then renders the golden vectors from its own reference model.", "Tasten und Anschlagstufen werden aus jeder Anpassung herausgehalten, und das Ergebnis wird an ihnen und an 50 Darbietungen von Pianisten gemessen, bevor es ausgeliefert werden darf. Danach rendert Julia die Golden Vectors aus seinem eigenen Referenzmodell.") },
 ]
@@ -43,32 +43,32 @@ const rates = [
 ]
 
 const handoffCode = de
-  ? `models/piano/salamander-c5/2026-12-09/
+  ? `models/piano/salamander-c5/2026-12-18/
   manifest.toml      # Format piano-modal v8, Modellart (measured-modal
                      # oder physical), Tasten, Anschlagstufen, Referenzrate,
                      # Anpassungs-Commit + Hash des Julia-Manifests,
                      # Lizenz + Quellen
   model.safetensors  # Frequenzen, Abklingraten, Anregung je Taste und
-                     # Teilton; f32, zeilenweise, 3,4 MB
+                     # Teilton; f32, zeilenweise, 4,3 MB
   golden.safetensors # Anschläge und Pedal, und was Julia daraus rendert
   LICENSE
   ATTRIBUTION.md     # die Aufnahmen, aus denen dieses Klavier gewonnen ist`
-  : `models/piano/salamander-c5/2026-12-09/
+  : `models/piano/salamander-c5/2026-12-18/
   manifest.toml      # format piano-modal v8, model kind (measured-modal
                      # or physical), keys, touch layers, reference rate,
                      # fit commit + Julia manifest hash, licence + sources
   model.safetensors  # frequencies, decays, excitation per key and
-                     # partial; f32, row-major, 3.4 MB
+                     # partial; f32, row-major, 4.3 MB
   golden.safetensors # strikes and pedalling, and what Julia renders from them
   LICENSE
   ATTRIBUTION.md     # the recordings this piano was fitted from, named on the box`
 
 const guarantees = [
-  L("Golden vectors: the same strikes and pedalling rendered by Julia and by Rust agree to within 10⁻⁴ of the peak, in blocks of 1, 64 and 513 samples, on every push", "Golden Vectors: Dieselben Anschläge und Pedalbewegungen, von Julia und von Rust gerendert, stimmen bis auf 10⁻⁴ des Spitzenwerts überein, in Blöcken von 1, 64 und 513 Samples, bei jedem Push"),
+  L("Golden vectors: the same strikes and pedalling rendered by Julia and by Rust agree to within 10⁻⁴ of the peak, for all eleven models in the repository, in blocks of 1, 64 and 513 samples, on every push", "Golden Vectors: Dieselben Anschläge und Pedalbewegungen, von Julia und von Rust gerendert, stimmen bis auf 10⁻⁴ des Spitzenwerts überein, für alle elf Modelle im Repository, in Blöcken von 1, 64 und 513 Samples, bei jedem Push"),
   L("The column-major/row-major seam is tested against the raw bytes of hand-checked matrices", "Die Naht zwischen spalten- und zeilenweiser Speicherung wird gegen die Rohbytes von Hand geprüfter Matrizen getestet"),
   L("A model file without licence and sources is refused at export time", "Eine Modelldatei ohne Lizenz und Quellen wird schon beim Export abgelehnt"),
   L("Sample-rate correctness by construction: continuous parameters, discretised at load", "Korrekte Abtastraten per Konstruktion: kontinuierliche Parameter, beim Laden diskretisiert"),
-  L("clap-validator runs on every push and over every release archive; a test of the plugin's window runs on every push", "clap-validator läuft bei jedem Push und über jedes Release-Archiv; ein Test des Plugin-Fensters bei jedem Push"),
+  L("clap-validator and Steinberg's vst3-validator run on every push and over every release archive; the .deb packages are checked with lintian and the Arch package with namcap; a test of the plugin's window runs on every push", "clap-validator und Steinbergs vst3-validator laufen bei jedem Push und über jedes Release-Archiv; die .deb-Pakete prüft lintian, das Arch-Paket namcap; ein Test des Plugin-Fensters läuft bei jedem Push"),
   L("The in-process CLAP host exercises the plugin in tests: params, state, presets, ports, GUI", "Ein CLAP-Host im Testprozess prüft das Plugin: Parameter, Zustand, Presets, Ports, GUI"),
 ]
 ---
@@ -135,7 +135,7 @@ const guarantees = [
             <path class="p-gold" d="M 200 130 q 80 -90 160 0" />
             <text class="p-gold-t" x="280" y="62" text-anchor="middle">{L("golden vectors · parity in CI", "Golden Vectors · Parität in der CI")}</text>
             <g class="p-out">
-              <text class="p-s" x="445" y="238" text-anchor="middle">DAW ← CLAP</text>
+              <text class="p-s" x="445" y="238" text-anchor="middle">DAW ← CLAP · VST3</text>
               <text class="p-s" x="445" y="260" text-anchor="middle">{L("48 kHz · 128 samples", "48 kHz · 128 Samples")}</text>
             </g>
           </svg>
@@ -172,14 +172,14 @@ const guarantees = [
               {de ? (
                 <>
                   <li><span><strong>Namen und Formen.</strong> Vorhandensein, Form, Datentyp und Wertebereich jedes Tensors werden gegen die Erwartung der Formatversion geprüft — alles andere wird beim Laden abgelehnt.</span></li>
-                  <li><span><strong>Versioniert.</strong> Das Manifest nennt Format und Formatversion (heute <code class="mono">piano-modal</code> v8); eine Änderung, die Ausgaben ändert, erhöht sie auf beiden Seiten.</span></li>
+                  <li><span><strong>Versioniert.</strong> Das Manifest nennt Format und Formatversion (heute <code class="mono">piano-modal</code> v8 für das gemessene Klavier, v9 bis v11 für die physikalischen Varianten); eine Änderung, die Ausgaben ändert, erhöht sie auf beiden Seiten.</span></li>
                   <li><span><strong>Index-kompatibel.</strong> Ein <code class="mono">A[i, j]</code> in Julia ist <code class="mono">A[i-1][j-1]</code> in Rust — die Form bleibt, die Bytes werden umsortiert, getestet an von Hand geprüften Matrizen.</span></li>
                   <li><span><strong>Lizenziert.</strong> Der Export lehnt ein Manifest ohne Lizenz und Quellen ab; die Quellenangabe wird mit dem Modell ausgeliefert.</span></li>
                 </>
               ) : (
                 <>
                   <li><span><strong>Names and shapes.</strong> Every tensor's presence, shape, dtype and range is checked against what the format version expects — anything else is refused at load.</span></li>
-                  <li><span><strong>Versioned.</strong> The manifest names the format and its version (today <code class="mono">piano-modal</code> v8); a change that changes outputs bumps it on both sides.</span></li>
+                  <li><span><strong>Versioned.</strong> The manifest names the format and its version (today <code class="mono">piano-modal</code> v8 for the measured piano, v9 to v11 for the physical variants); a change that changes outputs bumps it on both sides.</span></li>
                   <li><span><strong>Index-compatible.</strong> A Julia <code class="mono">A[i, j]</code> is <code class="mono">A[i-1][j-1]</code> in Rust — the shape is kept, the bytes permuted, tested against hand-checked matrices.</span></li>
                   <li><span><strong>Licensed.</strong> Export refuses a manifest without licence and sources; attribution ships with the model.</span></li>
                 </>

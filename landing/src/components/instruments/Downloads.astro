@@ -1,6 +1,7 @@
 ---
 // One card per operating system from src/lib/instruments.ts. Until a release exists the cards
-// say so and link to the releases page, so nobody is sent to a file that is not there.
+// say so and link to the releases page, so nobody is sent to a file that is not there. A
+// pre-release (`release.preview`) is offered as an early preview, with what the next one adds.
 import { downloads, release, hosts, links, tr, type Lang } from "../../lib/instruments"
 interface Props {
   lang?: Lang
@@ -15,9 +16,9 @@ const hostList = `${hosts.slice(0, -1).join(", ")} ${de ? "oder" : "or"} ${hosts
   <p class="dl-status">
     {ready ? (
       de ? (
-        <><strong>Version {release.version}</strong>{release.date ? `, erschienen am ${release.date}` : ""}. Kostenlos und quelloffen.</>
+        <><strong>{release.preview ? "Vorschau" : "Version"} {release.version}</strong>{release.date ? `, erschienen am ${tr(release.date, lang)}` : ""}. Kostenlos und quelloffen. {release.preview && tr(release.previewNote, lang)}</>
       ) : (
-        <><strong>Version {release.version}</strong>{release.date ? `, released ${release.date}` : ""}. Free and open source.</>
+        <><strong>{release.preview ? "Preview" : "Version"} {release.version}</strong>{release.date ? `, released ${tr(release.date, lang)}` : ""}. Free and open source. {release.preview && tr(release.previewNote, lang)}</>
       )
     ) : (
       <>
@@ -43,6 +44,12 @@ const hostList = `${hosts.slice(0, -1).join(", ")} ${de ? "oder" : "or"} ${hosts
         ) : (
           <span class="btn dl-disabled" aria-disabled="true">{de ? "Folgt bald" : "Coming soon"}</span>
         )}
+        {d.alt && (
+          <a class="dl-alt" href={d.alt.href} download>
+            {de ? "Oder: " : "Or: "}{tr(d.alt.label, lang)}
+            {d.alt.size ? <span class="mono dl-size">{d.alt.size}</span> : null}
+          </a>
+        )}
         <details>
           <summary>{de ? "So installieren Sie es" : "How to install"}</summary>
           <ol>
@@ -54,9 +61,10 @@ const hostList = `${hosts.slice(0, -1).join(", ")} ${de ? "oder" : "or"} ${hosts
   </ul>
   <p class="dl-hosts">
     {de
-      ? `Läuft als CLAP-Plugin in einem Musikprogramm wie ${hostList}; VST3 und AU (für Logic) folgen. Jeder Download enthält außerdem eine eigenständige App, die ohne Musikprogramm direkt von einem MIDI-Keyboard spielt; sie wird bisher im Terminal gestartet.`
-      : `Works as a CLAP plugin inside a music program such as ${hostList}; VST3 and AU (for Logic) come later. Each download also has a standalone app that plays straight from a MIDI keyboard without a music program; for now it is started from a terminal.`}
+      ? `Läuft als CLAP-Plugin in einem Musikprogramm wie ${hostList}; VST3 kommt mit der nächsten Version, AU (für Logic) später. Jeder Download enthält außerdem eine eigenständige App, die ohne Musikprogramm direkt von einem MIDI-Keyboard spielt. In dieser Vorschau wird sie im Terminal gestartet und über eine Webseite auf Handy oder Browser im selben Netz bedient.`
+      : `Works as a CLAP plugin inside a music program such as ${hostList}; VST3 comes with the next release, AU (for Logic) later. Each download also has a standalone app that plays straight from a MIDI keyboard without a music program. In this preview it is started from a terminal and controlled from a web page on a phone or browser in the same network.`}
   </p>
+  {ready && release.next && <p class="dl-hosts">{tr(release.next, lang)}</p>}
 </div>
 
 <style>
@@ -116,6 +124,12 @@ const hostList = `${hosts.slice(0, -1).join(", ")} ${de ? "oder" : "or"} ${hosts
     margin-left: 8px;
     font-size: 11px;
     opacity: 0.75;
+  }
+  .dl-alt {
+    justify-self: center;
+    font-size: 13px;
+    color: var(--fg-2);
+    border-bottom: 1px solid var(--line-strong);
   }
   .dl-disabled {
     opacity: 0.55;
