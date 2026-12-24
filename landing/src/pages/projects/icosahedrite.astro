@@ -1,6 +1,7 @@
 ---
 // /projects/icosahedrite: a short page on icosahedrite, the engine that builds every MathStruct site,
-// in the style of the other project pages but smaller (no toy). It replaces the page built from
+// in the style of the other project pages but smaller: its one toy is the icosahedron in the hero,
+// which the reader turns (src/components/icosahedrite/). It replaces the page built from
 // content/projects/icosahedrite.md (which stays, for the site's search and link previews). Its facts
 // come from the engine's README, MATHSTRUCT.md and vault (Status, Q-ADR-0002, Q-ADR-0004, the
 // measurements "Page Shell 2026-12-21" and "The Switch 2026-12-22"), as of 2026-12-24
@@ -9,6 +10,7 @@
 import Layout from "../../layouts/Layout.astro"
 import Nav from "../../components/Nav.astro"
 import Footer from "../../components/Footer.astro"
+import Crystal from "../../components/icosahedrite/Crystal.astro"
 
 const repo = "https://github.com/MathStruct/Icosahedrite"
 const vault = "https://mathstruct.org/Icosahedrite/"
@@ -56,26 +58,6 @@ const sites = [
   { name: "icosahedrite's own records", href: vault },
 ]
 
-// an icosahedron seen down one vertex: the near vertex in the middle, the upper ring of five and the
-// lower ring of five (turned by 36°) at the same radius, so the outline is a regular decagon; the
-// lower ring's edges and the far vertex's are behind and dashed
-const C = 170
-const R = 120
-const ring = (turn: number) =>
-  Array.from({ length: 5 }, (_, k) => {
-    const a = ((72 * k + turn) * Math.PI) / 180
-    return [C + R * Math.sin(a), C - R * Math.cos(a)] as const
-  })
-const up = ring(0)
-const lo = ring(36)
-const seg = (p: readonly number[], q: readonly number[]) => `M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${q[0].toFixed(1)} ${q[1].toFixed(1)}`
-const front = [
-  ...up.map((p) => seg([C, C], p)),
-  ...up.map((p, i) => seg(p, up[(i + 1) % 5])),
-  ...up.map((p, i) => seg(p, lo[i])),
-  ...up.map((p, i) => seg(p, lo[(i + 4) % 5])),
-].join("")
-const back = [...lo.map((p, i) => seg(p, lo[(i + 1) % 5])), ...lo.map((p) => seg([C, C], p))].join("")
 ---
 
 <Layout
@@ -113,18 +95,7 @@ const back = [...lo.map((p, i) => seg(p, lo[(i + 1) % 5])), ...lo.map((p) => seg
             <li>since December 2026</li>
           </ul>
         </div>
-        <figure class="hero-art reveal" style="--d:.1s">
-          <svg viewBox="0 0 340 340" role="img" aria-label="An icosahedron seen down one of its vertices">
-            <path class="ico-back" d={back} />
-            <path class="ico-front" d={front} />
-            <circle class="ico-v" cx={C} cy={C} r="4" />
-            {up.map((p) => <circle class="ico-v" cx={p[0]} cy={p[1]} r="4" />)}
-            {lo.map((p) => <circle class="ico-v" cx={p[0]} cy={p[1]} r="4" />)}
-          </svg>
-          <figcaption class="mono">
-            The name: icosahedrite, the first quasicrystal found in nature, has an icosahedron's symmetry
-          </figcaption>
-        </figure>
+        <div class="hero-art reveal" style="--d:.1s"><Crystal /></div>
       </div>
     </section>
 
@@ -323,53 +294,8 @@ site/build.sh --serve    # live preview`}</code></pre>
     color: var(--muted);
   }
   .hero-art {
-    margin: 0;
-    width: 100%;
-    max-width: 380px;
-    justify-self: center;
-    color: var(--fg);
-  }
-  .hero-art svg {
-    display: block;
-    width: 100%;
-    height: auto;
-    animation: turn 120s linear infinite;
-  }
-  @keyframes turn {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hero-art svg {
-      animation: none;
-    }
-  }
-  .ico-front,
-  .ico-back {
-    fill: none;
-    stroke: currentColor;
-    stroke-linejoin: round;
-  }
-  .ico-front {
-    stroke-width: 1.5;
-  }
-  .ico-back {
-    stroke-width: 1;
-    stroke-dasharray: 3 5;
-    opacity: 0.45;
-  }
-  .ico-v {
-    fill: var(--bg);
-    stroke: currentColor;
-    stroke-width: 1.5;
-  }
-  .hero-art figcaption {
-    margin-top: 18px;
-    text-align: center;
-    font-size: 11px;
-    letter-spacing: 0.05em;
-    color: var(--muted);
+    display: grid;
+    justify-items: center;
   }
   .lede a,
   .cite-band p a {
