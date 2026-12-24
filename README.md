@@ -60,9 +60,9 @@ math: typst               # optional; omit for LaTeX/KaTeX
 
 ## Front page
 
-`landing/` is an Astro project. `site/build.sh` builds it after the vault and copies
-`landing/dist/` over the output, so each Astro page replaces the vault's page at the same
-address (plus `/assets/` and `/favicon.svg`):
+`landing/` holds Astro pages, which the engine builds with the vault (`pages` in
+`site/site.config.ts`): each stands in place of the vault's page at the same address. Its
+`package.json` lists only the fonts; Astro is the engine's. `public/` is copied as it is:
 
 - `src/pages/index.astro`: the front page, `mathstruct.org/`;
 - `src/pages/projects/lenticulum-jl.astro`: Lenticulum.jl's page, with the interactive circle
@@ -84,7 +84,7 @@ address (plus `/assets/` and `/favicon.svg`):
 - `src/pages/people/index.astro` and `src/pages/people/[slug].astro`: the people page and one page
   per person, in English and Chinese (`src/pages/zh/people/`), all built from the list in
   `src/lib/people.ts` by `src/components/people/`. A new member is one entry there, plus their
-  note in `content/people/`. `site/build.sh` moves the built `people.html` to `people/index.html`.
+  note in `content/people/`.
 - `src/pages/projects/category-theory-ml-wiki.astro`: the Category Theory & ML Wiki's page. It shows
   the vault as it is (a first draft) and the knowledge graph it is being turned into, and says which
   is which; its learning map (`src/components/ctml/`) draws 22 notes as a prerequisite graph that
@@ -100,9 +100,7 @@ theme that share the engine's `theme` setting, so a choice made on one page hold
 - The latest three blog posts are read from `content/blog/` at build time: nothing to update.
 - `content/index.md` is not shown as a page any more, but it still feeds the site's search.
 
-```bash
-cd landing && npm install && npm run dev    # http://localhost:4321, reloads as you edit
-```
+`site/build.sh --serve` shows them with the rest of the site.
 
 ## Local preview
 

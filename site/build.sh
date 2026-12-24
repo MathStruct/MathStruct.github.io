@@ -22,6 +22,12 @@ if [[ -z "${ICOSAHEDRITE_DIR:-}" ]]; then
     echo ">> offline: building with site/.quartz as it is ($(git -C "$ENGINE" rev-parse --short HEAD))"
   fi
 fi
+# the fonts of the pages in landing/, which the engine builds with the vault (`pages` in
+# site.config.ts); installed again when the lockfile is newer
+LANDING="$HERE/../landing"
+if [[ ! -d "$LANDING/node_modules" || "$LANDING/package-lock.json" -nt "$LANDING/node_modules" ]]; then
+  npm ci --prefix "$LANDING" --no-audit --no-fund
+fi
 "$ENGINE/mathstruct/site.sh" "$HERE" "$CONTENT" "$@"
 
 # Project sites live at their repository's name, and GitHub Pages paths are case-sensitive:
@@ -31,26 +37,3 @@ fi
 OUT="$HERE/public"
 for arg in "$@"; do [[ "$arg" == --* ]] || OUT="$arg"; done
 cp -r "$HERE/redirects/." "$OUT/"
-
-# The front page is not from the vault: landing/ is an Astro site whose pages replace the
-# engine's (plus its bundles in /assets/ and the logo). Every other page stays the engine's.
-# Preview it on its own with `npm run dev` in landing/.
-LANDING="$HERE/../landing"
-if [[ -z "${SKIP_LANDING:-}" ]]; then
-  (cd "$LANDING" && { [[ -d node_modules ]] || npm ci --no-audit --no-fund; } && npx astro build --silent)
-  cp -r "$LANDING/dist/." "$OUT/"
-  # Astro builds landing/src/pages/zh/index.astro to zh.html (build.format is "file"); the Chinese
-  # front page belongs at /zh/, so move it to where GitHub Pages serves it from
-  mv "$OUT/zh.html" "$OUT/zh/index.html"
-  # the same for the people index (src/pages/people/index.astro): people.html next to the people/
-  # folder would never be served, so it replaces the engine's people/index.html instead
-  mv "$OUT/people.html" "$OUT/people/index.html"
-  mv "$OUT/zh/people.html" "$OUT/zh/people/index.html"
-  # the same for the Instruments pages (src/pages/instruments/index.astro): /instruments/ with its
-  # trailing slash serves a directory index, and the subpages under it are addressed without one
-  mkdir -p "$OUT/instruments"
-  mv "$OUT/instruments.html" "$OUT/instruments/index.html"
-  # and its German copy (src/pages/de/instruments/index.astro): /de/instruments/
-  mkdir -p "$OUT/de/instruments"
-  mv "$OUT/de/instruments.html" "$OUT/de/instruments/index.html"
-fi
