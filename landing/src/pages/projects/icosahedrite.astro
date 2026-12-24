@@ -1,0 +1,611 @@
+---
+// /projects/icosahedrite: a short page on icosahedrite, the engine that builds every MathStruct site,
+// in the style of the other project pages but smaller (no toy). It replaces the page built from
+// content/projects/icosahedrite.md (which stays, for the site's search and link previews). Its facts
+// come from the engine's README, MATHSTRUCT.md and vault (Status, Q-ADR-0002, Q-ADR-0004, the
+// measurements "Page Shell 2026-12-21" and "The Switch 2026-12-22"), as of 2026-12-24
+// (MathStruct/Icosahedrite@0c77f0d); update them from there, not from memory. /icosahedrite/ (lower
+// case) is a redirect to the engine's own site, /Icosahedrite/, so this page lives under /projects/.
+import Layout from "../../layouts/Layout.astro"
+import Nav from "../../components/Nav.astro"
+import Footer from "../../components/Footer.astro"
+
+const repo = "https://github.com/MathStruct/Icosahedrite"
+const vault = "https://mathstruct.org/Icosahedrite/"
+const links = {
+  vault,
+  repo,
+  guide: `${repo}/blob/main/MATHSTRUCT.md`,
+  status: `${vault}Project/Status`,
+  decisions: `${vault}Project/Decisions/Decisions`,
+  quartz: "https://quartz.jzhao.xyz",
+  astro: "https://astro.build",
+}
+
+// MATHSTRUCT.md, "What a note can use"
+const features = [
+  { k: "Notes", t: "A vault in, a site out", d: "Markdown notes as Obsidian writes them: wiki-links, embeds, callouts, tags, translations beside the note. Each becomes a page with its contents, backlinks and a place in the graph." },
+  { k: "Maths", t: "Typst and LaTeX, per formula", d: "Each formula goes to Typst or KaTeX on its own, so one note can mix both. Macros live in one file of the vault and link to the note that defines the symbol." },
+  { k: "Diagrams", t: "TikZ and Mermaid, at build time", d: "Drawn into SVG when the site is built and cached by their text, each TikZ picture with a variant for the dark theme. The reader downloads no renderer." },
+  { k: "Theorems", t: "Numbered, linked, folded", d: "Theorems, lemmas and definitions are counted and linked to by name; proofs, hints and solutions fold; exercises carry their solutions." },
+  { k: "Citations", t: "As Pandoc writes them", d: "[@key, §3] cites a work of the vault's BibTeX or Hayagriva file, and each note ends with what it cites." },
+  { k: "Code", t: "Read from its source", d: "A Julia or Lean name in a note leads to a page with its docstring; a fence shows a definition as the source has it today, not a copy that goes stale." },
+  { k: "Learning", t: "Cards and decks", d: "Flashcards, exercises and theorems to learn, gathered into decks, with typed edges between cards; each deck is also exported for Anki." },
+  { k: "Links", t: "Nothing breaks quietly", d: "A build lists every link to a page that is not published. In CI it stops if a page of the live site would disappear, unless the page says where it went." },
+]
+
+// "The Switch 2026-12-22": gzipped HTML with its scripts and stylesheets, median per page
+const sizes: [string, string, string][] = [
+  ["Sophia", "236 KB", "14 KB"],
+  ["Moonkale", "236 KB", "14 KB"],
+  ["LenticulumLM", "238 KB", "17 KB"],
+  ["Lenticulum.jl", "239 KB", "21 KB"],
+  ["CT-ML Wiki", "239 KB", "25 KB"],
+  ["mathstruct.org", "42 KB", "20 KB"],
+]
+
+// MATHSTRUCT.md, the sites' table
+const sites = [
+  { name: "mathstruct.org", href: "/" },
+  { name: "Lenticulum.jl", href: "https://mathstruct.org/Lenticulum.jl/" },
+  { name: "LenticulumLM", href: "https://mathstruct.org/LenticulumLM/" },
+  { name: "Sophia", href: "https://mathstruct.org/Sophia/" },
+  { name: "Moonkale", href: "https://mathstruct.org/Moonkale/" },
+  { name: "Category Theory & ML Wiki", href: "https://mathstruct.org/CategoryTheory-ML-Wiki/" },
+  { name: "FiniteFields", href: "https://mathstruct.org/FiniteFields/" },
+  { name: "icosahedrite's own records", href: vault },
+]
+
+// an icosahedron seen down one vertex: the near vertex in the middle, the upper ring of five and the
+// lower ring of five (turned by 36°) at the same radius, so the outline is a regular decagon; the
+// lower ring's edges and the far vertex's are behind and dashed
+const C = 170
+const R = 120
+const ring = (turn: number) =>
+  Array.from({ length: 5 }, (_, k) => {
+    const a = ((72 * k + turn) * Math.PI) / 180
+    return [C + R * Math.sin(a), C - R * Math.cos(a)] as const
+  })
+const up = ring(0)
+const lo = ring(36)
+const seg = (p: readonly number[], q: readonly number[]) => `M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${q[0].toFixed(1)} ${q[1].toFixed(1)}`
+const front = [
+  ...up.map((p) => seg([C, C], p)),
+  ...up.map((p, i) => seg(p, up[(i + 1) % 5])),
+  ...up.map((p, i) => seg(p, lo[i])),
+  ...up.map((p, i) => seg(p, lo[(i + 4) % 5])),
+].join("")
+const back = [...lo.map((p, i) => seg(p, lo[(i + 1) % 5])), ...lo.map((p) => seg([C, C], p))].join("")
+---
+
+<Layout
+  title="icosahedrite: the engine behind the MathStruct sites · MathStruct"
+  description="icosahedrite builds every MathStruct site: a vault of markdown notes in, a small static site out. Typst and LaTeX, TikZ, theorems, citations and code read from its source, built on Astro."
+  path="/projects/icosahedrite"
+>
+  <Nav />
+
+  <main>
+    <!-- ------------------------------------------------------------------ hero -->
+    <section class="hero">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <a class="crumb mono reveal" href="/#projects">← Projects · Infrastructure</a>
+          <h1 class="reveal" style="--d:.05s">
+            One engine,<br /><span class="serif">every site.</span>
+          </h1>
+          <p class="lede reveal" style="--d:.1s">
+            <strong>icosahedrite</strong> builds every MathStruct website, this one included: a vault of
+            markdown notes in, a small static site out. Each site keeps its notes and one configuration
+            file; a fix or a new feature lands in the engine once, and every site has it on its next
+            build. It is built on <a href={links.astro}>Astro</a>.
+          </p>
+          <div class="cta reveal" style="--d:.16s">
+            <a class="btn btn--solid" href={links.guide}>How a site uses it <span class="arrow">→</span></a>
+            <a class="btn" href={links.vault}>Its records</a>
+            <a class="btn" href={links.repo}>Source on GitHub</a>
+          </div>
+          <ul class="facts mono reveal" style="--d:.2s">
+            <li>TypeScript · Astro</li>
+            <li>MIT</li>
+            <li>7 MathStruct sites, 2 others</li>
+            <li>since December 2026</li>
+          </ul>
+        </div>
+        <figure class="hero-art reveal" style="--d:.1s">
+          <svg viewBox="0 0 340 340" role="img" aria-label="An icosahedron seen down one of its vertices">
+            <path class="ico-back" d={back} />
+            <path class="ico-front" d={front} />
+            <circle class="ico-v" cx={C} cy={C} r="4" />
+            {up.map((p) => <circle class="ico-v" cx={p[0]} cy={p[1]} r="4" />)}
+            {lo.map((p) => <circle class="ico-v" cx={p[0]} cy={p[1]} r="4" />)}
+          </svg>
+          <figcaption class="mono">
+            The name: icosahedrite, the first quasicrystal found in nature, has an icosahedron's symmetry
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------- features -->
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow reveal">What a note can use</span>
+            <h2 class="reveal" style="--d:.05s">Written for mathematics, <span class="serif">read on the web.</span></h2>
+          </div>
+          <p class="lede reveal" style="--d:.1s">
+            The MathStruct vaults are full of formulas, diagrams, proofs and code. The engine turns all of
+            it into plain pages when the site is built, so the reader's browser has little left to do. The
+            full list is in <a href={links.guide}>MATHSTRUCT.md</a>.
+          </p>
+        </div>
+        <ul class="features">
+          {features.map((f, i) => (
+            <li class="feature reveal" style={`--d:${0.03 * (i % 4)}s`}>
+              <span class="feature-k mono">{f.k}</span>
+              <h3>{f.t}</h3>
+              <p>{f.d}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------------------- small -->
+    <section class="section" id="small">
+      <div class="wrap two">
+        <div>
+          <span class="eyebrow reveal">Small by design</span>
+          <h2 class="reveal" style="--d:.05s">A page loads <span class="serif">what it uses.</span></h2>
+          <p class="lede reveal" style="--d:.1s">
+            The sites are static files on GitHub Pages, with no server behind them. No page loads more
+            than 5.6 KB of script; the search index, the graph and the comments load only when they are
+            wanted. CI holds every page to 10 KB of script and data.
+          </p>
+          <ul class="ticks reveal" style="--d:.14s">
+            <li><span>Until December 2026 the sites were built with MathStruct's version of <a href={links.quartz}>Quartz</a>; icosahedrite was rebuilt from it on Astro, and much of it is ported from Quartz</span></li>
+            <li><span>The switch lost no address, file or title on any of the six sites, and broke no link</span></li>
+            <li><span>Rich editing is not the website's job: that is <a href="/projects/moonkale">Moonkale</a>'s</span></li>
+          </ul>
+        </div>
+        <div class="table-wrap reveal" style="--d:.1s">
+          <table class="compare">
+            <thead>
+              <tr><th>Site</th><th>Quartz</th><th>icosahedrite</th></tr>
+            </thead>
+            <tbody>
+              {sizes.map(([s, a, b]) => (
+                <tr><th scope="row">{s}</th><td class="them">{a}</td><td>{b}</td></tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="fineprint mono">
+            A page with its scripts and stylesheets, gzipped, median over each site's pages; measured on
+            2026-12-22 when the sites switched.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------------------------------------------------------------- sites -->
+    <section class="section" id="sites">
+      <div class="wrap two">
+        <div>
+          <span class="eyebrow reveal">Who uses it</span>
+          <h2 class="reveal" style="--d:.05s">Every MathStruct site, <span class="serif">one file each.</span></h2>
+          <p class="lede reveal" style="--d:.1s">
+            A site holds its notes, a short build script and its options. Two sites outside the
+            organisation build with it too, ModularEIT.jl and a game's site in German.
+          </p>
+          <ul class="site-list reveal" style="--d:.14s">
+            {sites.map((s) => <li><a href={s.href}>{s.name}</a></li>)}
+          </ul>
+        </div>
+        <figure class="code reveal" style="--d:.1s">
+          <pre class="mono"><code>{`// site/site.config.ts
+export default {
+  pageTitle: "Sophia",
+  baseUrl: "mathstruct.org/Sophia",
+  footerLinks: {
+    GitHub: "https://github.com/MathStruct/Sophia",
+  },
+}`}</code></pre>
+          <pre class="mono"><code>{`site/build.sh            # -> site/public/
+site/build.sh --serve    # live preview`}</code></pre>
+          <figcaption class="mono">Sophia's options; the build fetches the engine and runs it</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------- records -->
+    <section class="cite-band">
+      <div class="wrap cite-grid">
+        <div>
+          <span class="eyebrow reveal">Its records</span>
+          <h2 class="reveal" style="--d:.05s">Built with itself, <span class="serif">written down.</span></h2>
+          <p class="reveal" style="--d:.1s">
+            Like every MathStruct project it keeps a vault: where the work stands, the decisions with the
+            options they beat, the problems and their fixes, and measurements against Quartz. That vault is
+            a site of its own, built by the engine it describes.
+          </p>
+          <div class="cta reveal" style="--d:.14s">
+            <a class="btn btn--solid" href={links.vault}>Open the records <span class="arrow">→</span></a>
+            <a class="btn" href={links.decisions}>The decisions</a>
+          </div>
+        </div>
+        <div class="siblings">
+          <a class="sib reveal" href="/projects/category-theory-ml-wiki" style="--d:.06s">
+            <span class="mono sib-k">Its biggest reader</span>
+            <span class="sib-t">Category Theory &amp; ML Wiki</span>
+            <span class="sib-d">Hundreds of notes with theorems, proofs and exercises: much of what the engine renders was built for it.</span>
+          </a>
+          <a class="sib reveal" href="/projects/moonkale" style="--d:.12s">
+            <span class="mono sib-k">The editor</span>
+            <span class="sib-t">Moonkale</span>
+            <span class="sib-d">Where the vaults are meant to be written; the engine is where they are read.</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>
+
+<style>
+  /* ---------------------------------------------------------------- hero */
+  .hero {
+    padding: clamp(32px, 6vw, 72px) 0 clamp(56px, 8vw, 96px);
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute;
+    inset: -68px 0 0 0;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse 70% 60% at 65% 40%, #000 20%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 65% 40%, #000 20%, transparent 75%);
+    pointer-events: none;
+  }
+  .hero-grid {
+    position: relative;
+    display: grid;
+    gap: clamp(32px, 5vw, 56px);
+    align-items: center;
+  }
+  @media (min-width: 960px) {
+    .hero-grid {
+      grid-template-columns: 1.2fr 1fr;
+    }
+  }
+  .crumb {
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .crumb:hover {
+    color: var(--fg);
+  }
+  h1 {
+    margin-top: 22px;
+    font-size: clamp(46px, 7vw, 92px);
+    letter-spacing: -0.05em;
+    line-height: 0.96;
+  }
+  h1 .serif {
+    letter-spacing: -0.03em;
+  }
+  .hero-copy .lede {
+    margin-top: 26px;
+    font-size: clamp(17px, 1.7vw, 20px);
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 32px;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    list-style: none;
+    padding: 0;
+    margin: 28px 0 0;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .hero-art {
+    margin: 0;
+    width: 100%;
+    max-width: 380px;
+    justify-self: center;
+    color: var(--fg);
+  }
+  .hero-art svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    animation: turn 120s linear infinite;
+  }
+  @keyframes turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-art svg {
+      animation: none;
+    }
+  }
+  .ico-front,
+  .ico-back {
+    fill: none;
+    stroke: currentColor;
+    stroke-linejoin: round;
+  }
+  .ico-front {
+    stroke-width: 1.5;
+  }
+  .ico-back {
+    stroke-width: 1;
+    stroke-dasharray: 3 5;
+    opacity: 0.45;
+  }
+  .ico-v {
+    fill: var(--bg);
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+  .hero-art figcaption {
+    margin-top: 18px;
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .lede a,
+  .cite-band p a {
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .lede a:hover,
+  .cite-band p a:hover {
+    border-bottom-color: var(--fg);
+  }
+
+  /* ------------------------------------------------------------ features */
+  .features {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  @media (min-width: 640px) {
+    .features {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (min-width: 1000px) {
+    .features {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+  .feature {
+    background: var(--bg);
+    padding: 24px;
+    transition: background-color 0.3s var(--ease);
+  }
+  .feature:hover {
+    background: var(--bg-raised);
+  }
+  .feature-k {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .feature h3 {
+    margin-top: 12px;
+    font-size: 19px;
+    line-height: 1.2;
+  }
+  .feature p {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+
+  /* ------------------------------------------------------- two columns */
+  .two {
+    display: grid;
+    gap: 48px;
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .two {
+      grid-template-columns: 1fr 1fr;
+      gap: 64px;
+    }
+  }
+  .two h2 {
+    margin: 20px 0 24px;
+  }
+  .ticks {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+    color: var(--fg-2);
+    font-size: 15px;
+  }
+  .ticks li {
+    display: flex;
+    gap: 14px;
+  }
+  .ticks li::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-top: 0.58em;
+    background: var(--fg);
+    transform: rotate(45deg);
+  }
+  .ticks a,
+  .site-list a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: var(--line-strong);
+  }
+  .ticks a:hover,
+  .site-list a:hover {
+    text-decoration-color: var(--fg);
+  }
+
+  /* -------------------------------------------------------------- table */
+  .table-wrap {
+    overflow-x: auto;
+    border-top: 1px solid var(--line-strong);
+  }
+  .compare {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .compare th,
+  .compare td {
+    text-align: left;
+    padding: 14px 16px 14px 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .compare thead th {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .compare thead th:last-child {
+    color: var(--fg);
+  }
+  .compare tbody th {
+    font-weight: 400;
+    font-size: 15px;
+  }
+  .compare td {
+    font-family: var(--font-mono);
+    font-size: 14px;
+  }
+  .compare td.them {
+    color: var(--muted);
+  }
+  .fineprint {
+    margin: 16px 0 0;
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+
+  /* -------------------------------------------------------------- sites */
+  .site-list {
+    list-style: none;
+    margin: 28px 0 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 24px;
+    font-size: 15px;
+  }
+  .code {
+    margin: 0;
+    display: grid;
+    gap: 12px;
+  }
+  .code pre {
+    margin: 0;
+    padding: 20px 22px;
+    overflow-x: auto;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--bg-sunken);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .code figcaption {
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+
+  /* ------------------------------------------------------------ records */
+  .cite-band {
+    padding: clamp(80px, 12vw, 140px) 0;
+    border-top: 1px solid var(--line);
+    background:
+      radial-gradient(ellipse 60% 80% at 100% 0%, var(--glow), transparent 70%),
+      var(--bg-sunken);
+  }
+  .cite-grid {
+    display: grid;
+    gap: 48px;
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .cite-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .cite-band h2 {
+    margin: 20px 0 20px;
+  }
+  .cite-band p {
+    color: var(--fg-2);
+    max-width: 54ch;
+  }
+  .siblings {
+    display: grid;
+    gap: 16px;
+  }
+  .sib {
+    display: grid;
+    gap: 8px;
+    padding: 24px 28px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--bg);
+    transition: border-color 0.3s var(--ease);
+  }
+  .sib:hover {
+    border-color: var(--fg);
+  }
+  .sib-k {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .sib-t {
+    font-size: 24px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  .sib-d {
+    color: var(--muted);
+    font-size: 15px;
+  }
+</style>

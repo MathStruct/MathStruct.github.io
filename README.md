@@ -1,7 +1,7 @@
 # MathStruct
 
 The organisation website for [MathStruct](https://github.com/MathStruct). The front page, the about page and
-a few promotional pages (`/projects/lenticulum-jl`, `/projects/lenticulumLM`, `/projects/sophia`, `/projects/sophialang`, `/projects/moonkale`, `/projects/category-theory-ml-wiki`) are a small [Astro](https://astro.build)
+a few promotional pages (`/projects/lenticulum-jl`, `/projects/lenticulumLM`, `/projects/sophia`, `/projects/sophialang`, `/projects/moonkale`, `/projects/category-theory-ml-wiki`, `/projects/icosahedrite`) are a small [Astro](https://astro.build)
 site in `landing/`; everything else (blog, projects,
 people, notes) is built with [icosahedrite](https://github.com/MathStruct/Icosahedrite) from an Obsidian vault, in the
 same style as the project wikis.
@@ -81,6 +81,11 @@ math: typst               # optional; omit for LaTeX/KaTeX
 - `src/pages/projects/moonkale.astro`: Moonkale's page, with the README's screenshots
   (`public/projects/moonkale-media/`) and a mock workspace where every editor is a view on one
   graph (`src/components/moonkale/`). Its facts come from Moonkale's README and vault.
+- `src/pages/projects/icosahedrite.astro`: the page of icosahedrite, the engine that builds this
+  site, smaller than the others and without a toy; its icosahedron is drawn in the page. Its facts come
+  from the engine's README, MATHSTRUCT.md and vault. It lives under `/projects/` because
+  `/icosahedrite/` redirects to the engine's own site (`site/redirects/`). Linked from the header's
+  side-projects menu, not from the front page's project list.
 - `src/pages/people/index.astro` and `src/pages/people/[slug].astro`: the people page and one page
   per person, in English and Chinese (`src/pages/zh/people/`), all built from the list in
   `src/lib/people.ts` by `src/components/people/`. A new member is one entry there, plus their
