@@ -64,6 +64,61 @@ faces.forEach((f, n) =>
 )
 export const edges = [...edgeMap.values()]
 
+// ---------------------------------------------------------------- the two rhombohedra
+// The triacontahedron is the zonohedron of its six five-fold axes: every point of it is a sum
+// t1·g1 + … + t6·g6 with each t between 0 and 1, where g1 … g6 are the six axes (one corner of each
+// opposite pair of the icosahedron) at the length of its edges. Such a solid falls apart into one
+// parallelepiped per three of its axes, C(6, 3) = 20 of them; as all the axes have one length, each is
+// a golden rhombohedron, the tall (prolate) one or the flat (oblate) one, ten of each. Where each sits
+// comes from lifting the axes into four dimensions with heights of no special kind: the solid's lower
+// facets there project onto a tiling of it (a standard construction for zonotopes).
+
+const edge = dist(vertices[0], vertices[12])
+const axes: Vec[] = ico.filter((v, i) => ico.findIndex((w) => dist(w, scale(v, -1)) < 1e-9) > i).map((v) => scale(v, edge))
+const heights = [0.31, -0.74, 0.12, 0.93, -0.45, 0.58]
+const det3 = (a: number[], b: number[], c: number[]) =>
+  a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])
+/** a vector of four dimensions at right angles to the three given (their generalised cross product) */
+function normal4(a: number[], b: number[], c: number[]): number[] {
+  const drop = (k: number) => (v: number[]) => v.filter((_, n) => n !== k)
+  return [0, 1, 2, 3].map((k) => (k % 2 ? -1 : 1) * det3(drop(k)(a), drop(k)(b), drop(k)(c)))
+}
+const lifted = axes.map((g, l) => [...g, heights[l]])
+const middle = scale(add(...axes), 0.5)
+
+export interface Piece {
+  /** the eight corners, the solid's centre at the origin */
+  corners: Vec[]
+  /** the six faces, as four corner indices in order around each */
+  faces: number[][]
+  centre: Vec
+  prolate: boolean
+}
+
+export const pieces: Piece[] = []
+for (let i = 0; i < 6; i++)
+  for (let j = i + 1; j < 6; j++)
+    for (let k = j + 1; k < 6; k++) {
+      let u = normal4(lifted[i], lifted[j], lifted[k])
+      if (u[3] > 0) u = u.map((x) => -x) // the lower facet
+      const lw = (l: number) => lifted[l].reduce((sum, x, n) => sum + x * u[n], 0)
+      const others = [0, 1, 2, 3, 4, 5].filter((l) => l !== i && l !== j && l !== k && lw(l) > 0)
+      const base = add(scale(middle, -1), ...others.map((l) => axes[l]))
+      const [a, b, c] = [axes[i], axes[j], axes[k]]
+      // corner n has a, b, c in it as its bits 0, 1, 2 say
+      const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((n) =>
+        add(base, n & 1 ? a : [0, 0, 0], n & 2 ? b : [0, 0, 0], n & 4 ? c : [0, 0, 0]),
+      )
+      const faces = [
+        [0, 1, 3, 2], [4, 5, 7, 6], // without and with c
+        [0, 1, 5, 4], [2, 3, 7, 6], // without and with b
+        [0, 2, 6, 4], [1, 3, 7, 5], // without and with a
+      ]
+      // the tall one has the larger volume, by φ
+      const volume = Math.abs(det3(a, b, c))
+      pieces.push({ corners, faces, centre: scale(add(...corners), 1 / 8), prolate: volume > edge ** 3 * 0.75 })
+    }
+
 export const apply = (m: Mat, v: Vec): Vec => [
   m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2],
   m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2],
@@ -125,4 +180,33 @@ export function project(m: Mat, size: number) {
   const seen = new Set(facing.filter((x) => x.z > 1e-9).flatMap((x) => x.corners))
   const points = xy.map(([x, y], i) => ({ x: f(x), y: f(y), front: seen.has(i) }))
   return { front, near, far: back, points }
+}
+
+/** What to draw when the solid is taken apart by `apart` (0 whole, 1 well apart): the faces of the
+ * rhombohedra turned toward the reader, farthest piece first so nearer ones lie over it. Each piece
+ * moves out along the line from the centre through its own centre. */
+export function projectPieces(m: Mat, size: number, apart: number) {
+  const r = size * 0.44 * (1 / (1 + 0.55 * apart))
+  const c = size / 2
+  const f = (n: number) => n.toFixed(1)
+  const light: Vec = unit([-0.35, 0.55, 0.76])
+  const out = pieces.map((piece) => {
+    const shift = scale(piece.centre, 1.1 * apart)
+    const p = piece.corners.map((v) => apply(m, add(v, shift)))
+    const mid = apply(m, add(piece.centre, shift))
+    const faces = piece.faces.flatMap((face) => {
+      const q = face.map((n) => p[n])
+      // outward: away from the piece's own centre
+      const fc = scale(add(...q), 1 / 4)
+      const e1 = [q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]]
+      const e2 = [q[3][0] - q[0][0], q[3][1] - q[0][1], q[3][2] - q[0][2]]
+      let n = unit([e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]])
+      if (dot(n, [fc[0] - mid[0], fc[1] - mid[1], fc[2] - mid[2]]) < 0) n = scale(n, -1)
+      if (n[2] <= 1e-9) return []
+      const d = `M${q.map((v) => `${f(c + r * v[0])} ${f(c - r * v[1])}`).join("L")}Z`
+      return [{ d, lit: Math.max(0, dot(n, light)) }]
+    })
+    return { z: mid[2], prolate: piece.prolate, faces }
+  })
+  return out.sort((a, b) => a.z - b.z)
 }

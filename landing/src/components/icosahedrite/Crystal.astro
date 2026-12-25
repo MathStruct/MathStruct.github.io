@@ -4,7 +4,9 @@
 // standing still; the script redraws it from the same math (triacontahedron.ts) as it turns. It spins slowly by
 // itself while it is on screen and nobody is turning it, unless the reader asked for reduced motion.
 // On a touch screen a vertical swipe still scrolls the page (touch-action: pan-y): turning it there
-// takes a sideways swipe.
+// takes a sideways swipe. The slider below it (or the button) takes it apart into the twenty golden
+// rhombohedra it is made of, ten tall and ten flat, each moved out from the centre; the controls
+// need JavaScript and are hidden without it.
 import { initial, project } from "./triacontahedron"
 
 const SIZE = 340
@@ -25,19 +27,34 @@ const view = project(initial(), SIZE)
     <path class="near" d={view.near} />
     {view.points.filter((v) => v.front).map((v) => <circle class="v" cx={v.x} cy={v.y} r="3" />)}
   </svg>
+  <div class="apart mono">
+    <button type="button" class="apart-btn" aria-pressed="false">Take it apart</button>
+    <input type="range" min="0" max="100" value="0" aria-label="How far apart the rhombohedra are" />
+  </div>
+  <p class="legend mono">
+    <span><i class="sw sw--tall"></i>10 tall rhombohedra</span>
+    <span><i class="sw sw--flat"></i>10 flat rhombohedra</span>
+  </p>
   <figcaption class="mono">
     <span class="hint">Drag to turn it.</span> A rhombic triacontahedron: thirty golden rhombi with the
-    icosahedron's symmetry, the shape some quasicrystals grow in. Icosahedrite, the first found in
-    nature, gave the engine its name
+    icosahedron's symmetry, the shape some quasicrystals grow in. It is filled exactly by ten tall and
+    ten flat golden rhombohedra, the two blocks a three-dimensional Penrose tiling is stacked from.
+    Icosahedrite, the first quasicrystal found in nature, gave the engine its name
   </figcaption>
 </figure>
 
 <script>
-  import { axisAngle, initial, multiply, project, type Mat } from "./triacontahedron"
+  import { axisAngle, initial, multiply, project, projectPieces, type Mat } from "./triacontahedron"
 
   const NS = "http://www.w3.org/2000/svg"
-  for (const svg of document.querySelectorAll<SVGSVGElement>(".crystal svg")) {
+  for (const fig of document.querySelectorAll<HTMLElement>(".crystal")) {
+    const svg = fig.querySelector("svg")!
+    const button = fig.querySelector<HTMLButtonElement>(".apart-btn")!
+    const slider = fig.querySelector<HTMLInputElement>(".apart input")!
     const size = Number(svg.dataset.size)
+    // how far apart the rhombohedra are (0: the whole solid), and where the button sends them
+    let apart = 0
+    let target = 0
     let m: Mat = initial()
     // turning speed in radians per frame about the screen's y and x axes
     let vx = 0
@@ -58,6 +75,7 @@ const view = project(initial(), SIZE)
       return e
     }
     const draw = () => {
+      if (apart > 0.002) return drawPieces()
       const view = project(m, size)
       // what is behind first, so the faces in front lie over it
       const dot = (v: { x: string; y: string; front: boolean }) =>
@@ -68,6 +86,27 @@ const view = project(initial(), SIZE)
         parts.push(el("path", { class: "face", d: f.d, style: `fill-opacity:${(0.03 + 0.16 * f.lit).toFixed(3)}` }))
       parts.push(el("path", { class: "near", d: view.near }), ...view.points.filter((v) => v.front).map(dot))
       svg.replaceChildren(...parts)
+    }
+    const drawPieces = () => {
+      const parts: Element[] = []
+      for (const piece of projectPieces(m, size, apart))
+        for (const f of piece.faces) {
+          const ink = piece.prolate ? 30 + 34 * f.lit : 4 + 12 * f.lit
+          parts.push(
+            el("path", {
+              class: "piece",
+              d: f.d,
+              style: `fill:color-mix(in srgb, currentColor ${ink.toFixed(0)}%, var(--bg))`,
+            }),
+          )
+        }
+      svg.replaceChildren(...parts)
+    }
+    const showApart = () => {
+      slider.value = String(Math.round(apart * 100))
+      const open = target > 0.5
+      button.textContent = open ? "Put it together" : "Take it apart"
+      button.setAttribute("aria-pressed", String(open))
     }
     const tick = () => {
       frame = 0
@@ -80,11 +119,16 @@ const view = project(initial(), SIZE)
           vy += (0.0015 - vy) * 0.02
         }
       }
-      if (Math.hypot(vx, vy) > 1e-5) {
+      const moving = Math.abs(target - apart) > 0.001
+      if (moving) {
+        apart += calm.matches ? target - apart : (target - apart) * 0.08
+        showApart()
+      }
+      if (Math.hypot(vx, vy) > 1e-5 || moving) {
         if (!dragging) turn(vx, vy)
         draw()
       }
-      if (visible && (dragging || Math.hypot(vx, vy) > 1e-5)) frame = requestAnimationFrame(tick)
+      if (visible && (dragging || moving || Math.hypot(vx, vy) > 1e-5)) frame = requestAnimationFrame(tick)
     }
     const wake = () => {
       if (!frame) frame = requestAnimationFrame(tick)
@@ -113,6 +157,16 @@ const view = project(initial(), SIZE)
       svg.classList.remove("held")
       wake()
     }
+    button.addEventListener("click", () => {
+      target = target > 0.5 ? 0 : 1
+      showApart()
+      wake()
+    })
+    slider.addEventListener("input", () => {
+      apart = target = Number(slider.value) / 100
+      showApart()
+      draw()
+    })
     svg.addEventListener("pointerup", release)
     svg.addEventListener("pointercancel", release)
     svg.addEventListener("keydown", (e) => {
@@ -193,6 +247,65 @@ const view = project(initial(), SIZE)
   }
   svg :global(.v--far) {
     opacity: 0.35;
+  }
+  .apart {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 14px;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+  .apart-btn {
+    flex: none;
+    font: inherit;
+    color: var(--fg);
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    padding: 6px 14px;
+    cursor: pointer;
+  }
+  .apart-btn:hover {
+    border-color: var(--fg);
+  }
+  .apart input {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--fg);
+  }
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    margin: 12px 0 0;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  .sw {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 7px;
+    vertical-align: -1px;
+    border: 1px solid currentColor;
+    transform: skewX(-20deg);
+  }
+  .sw--tall {
+    background: color-mix(in srgb, var(--fg) 50%, var(--bg));
+  }
+  .sw--flat {
+    background: color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+  :global(.no-js) .apart,
+  :global(.no-js) .legend {
+    display: none;
+  }
+  svg :global(.piece) {
+    stroke: currentColor;
+    stroke-width: 1;
+    stroke-linejoin: round;
   }
   figcaption {
     margin-top: 18px;
