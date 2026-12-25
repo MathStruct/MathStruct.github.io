@@ -1,0 +1,206 @@
+---
+// The icosahedron on /projects/icosahedrite, which the reader turns by dragging it (or with the arrow
+// keys once it has focus). The build draws the first view, so without JavaScript the page shows it
+// standing still; the script redraws it from the same math (ico.ts) as it turns. It spins slowly by
+// itself while it is on screen and nobody is turning it, unless the reader asked for reduced motion.
+// On a touch screen a vertical swipe still scrolls the page (touch-action: pan-y): turning it there
+// takes a sideways swipe.
+import { initial, project } from "./ico"
+
+const SIZE = 340
+const view = project(initial(), SIZE)
+---
+
+<figure class="crystal">
+  <svg
+    viewBox={`0 0 ${SIZE} ${SIZE}`}
+    role="img"
+    tabindex="0"
+    aria-label="An icosahedron: drag it, or use the arrow keys, to turn it"
+    data-size={SIZE}
+  >
+    <path class="far" d={view.far} />
+    {view.points.filter((v) => !v.front).map((v) => <circle class="v v--far" cx={v.x} cy={v.y} r="3.5" />)}
+    {view.front.map((f) => <path class="face" d={f.d} style={`fill-opacity:${(0.03 + 0.16 * f.lit).toFixed(3)}`} />)}
+    <path class="near" d={view.near} />
+    {view.points.filter((v) => v.front).map((v) => <circle class="v" cx={v.x} cy={v.y} r="3.5" />)}
+  </svg>
+  <figcaption class="mono">
+    <span class="hint">Drag to turn it.</span> The name: icosahedrite, the first quasicrystal found in
+    nature, has an icosahedron's symmetry
+  </figcaption>
+</figure>
+
+<script>
+  import { axisAngle, initial, multiply, project, type Mat } from "./ico"
+
+  const NS = "http://www.w3.org/2000/svg"
+  for (const svg of document.querySelectorAll<SVGSVGElement>(".crystal svg")) {
+    const size = Number(svg.dataset.size)
+    let m: Mat = initial()
+    // turning speed in radians per frame about the screen's y and x axes
+    let vx = 0
+    let vy = 0
+    let dragging = false
+    let last: { x: number; y: number } | null = null
+    let visible = false
+    let frame = 0
+    const calm = matchMedia("(prefers-reduced-motion: reduce)")
+    const k = 0.012 // radians per pixel of drag
+
+    const turn = (ay: number, ax: number) => {
+      m = multiply(multiply(axisAngle([0, 1, 0], ay), axisAngle([1, 0, 0], ax)), m)
+    }
+    const el = (tag: string, attrs: Record<string, string>) => {
+      const e = document.createElementNS(NS, tag)
+      for (const [a, v] of Object.entries(attrs)) e.setAttribute(a, v)
+      return e
+    }
+    const draw = () => {
+      const view = project(m, size)
+      // what is behind first, so the faces in front lie over it
+      const dot = (v: { x: string; y: string; front: boolean }) =>
+        el("circle", { class: v.front ? "v" : "v v--far", cx: v.x, cy: v.y, r: "3.5" })
+      const parts: Element[] = [el("path", { class: "far", d: view.far })]
+      parts.push(...view.points.filter((v) => !v.front).map(dot))
+      for (const f of view.front)
+        parts.push(el("path", { class: "face", d: f.d, style: `fill-opacity:${(0.03 + 0.16 * f.lit).toFixed(3)}` }))
+      parts.push(el("path", { class: "near", d: view.near }), ...view.points.filter((v) => v.front).map(dot))
+      svg.replaceChildren(...parts)
+    }
+    const tick = () => {
+      frame = 0
+      if (!dragging) {
+        vx *= 0.95
+        vy *= 0.95
+        // left alone, it settles into a slow spin
+        if (!calm.matches && Math.hypot(vx, vy) < 0.004) {
+          vx += (0.004 - vx) * 0.02
+          vy += (0.0015 - vy) * 0.02
+        }
+      }
+      if (Math.hypot(vx, vy) > 1e-5) {
+        if (!dragging) turn(vx, vy)
+        draw()
+      }
+      if (visible && (dragging || Math.hypot(vx, vy) > 1e-5)) frame = requestAnimationFrame(tick)
+    }
+    const wake = () => {
+      if (!frame) frame = requestAnimationFrame(tick)
+    }
+
+    svg.addEventListener("pointerdown", (e) => {
+      dragging = true
+      last = { x: e.clientX, y: e.clientY }
+      svg.setPointerCapture(e.pointerId)
+      svg.classList.add("held")
+      wake()
+    })
+    svg.addEventListener("pointermove", (e) => {
+      if (!dragging || !last) return
+      const dx = e.clientX - last.x
+      const dy = e.clientY - last.y
+      last = { x: e.clientX, y: e.clientY }
+      turn(dx * k, dy * k)
+      vx = dx * k
+      vy = dy * k
+      draw()
+    })
+    const release = () => {
+      dragging = false
+      last = null
+      svg.classList.remove("held")
+      wake()
+    }
+    svg.addEventListener("pointerup", release)
+    svg.addEventListener("pointercancel", release)
+    svg.addEventListener("keydown", (e) => {
+      const step = Math.PI / 18
+      const keys: Record<string, [number, number]> = {
+        ArrowLeft: [-step, 0],
+        ArrowRight: [step, 0],
+        ArrowUp: [0, -step],
+        ArrowDown: [0, step],
+      }
+      const s = keys[e.key]
+      if (!s) return
+      e.preventDefault()
+      vx = 0
+      vy = 0
+      turn(s[0], s[1])
+      draw()
+    })
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      if (visible) wake()
+    }).observe(svg)
+    calm.addEventListener("change", wake)
+  }
+</script>
+
+<style>
+  .crystal {
+    margin: 0;
+    width: 100%;
+    max-width: 380px;
+    justify-self: center;
+    color: var(--fg);
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    border-radius: 50%;
+  }
+  svg.held {
+    cursor: grabbing;
+  }
+  svg:focus {
+    outline: none;
+  }
+  svg:focus-visible {
+    outline: 1px dashed var(--line-strong);
+    outline-offset: 6px;
+  }
+  svg :global(.face) {
+    fill: currentColor;
+    stroke: none;
+  }
+  svg :global(.near),
+  svg :global(.far) {
+    fill: none;
+    stroke: currentColor;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  svg :global(.near) {
+    stroke-width: 1.5;
+  }
+  svg :global(.far) {
+    stroke-width: 1;
+    stroke-dasharray: 3 5;
+    opacity: 0.4;
+  }
+  svg :global(.v) {
+    fill: var(--bg);
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+  svg :global(.v--far) {
+    opacity: 0.35;
+  }
+  figcaption {
+    margin-top: 18px;
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+  :global(.no-js) .hint {
+    display: none;
+  }
+</style>
