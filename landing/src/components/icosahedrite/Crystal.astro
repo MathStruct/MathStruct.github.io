@@ -1,11 +1,11 @@
 ---
-// The icosahedron on /projects/icosahedrite, which the reader turns by dragging it (or with the arrow
+// The rhombic triacontahedron on /projects/icosahedrite, which the reader turns by dragging it (or with the arrow
 // keys once it has focus). The build draws the first view, so without JavaScript the page shows it
-// standing still; the script redraws it from the same math (ico.ts) as it turns. It spins slowly by
+// standing still; the script redraws it from the same math (triacontahedron.ts) as it turns. It spins slowly by
 // itself while it is on screen and nobody is turning it, unless the reader asked for reduced motion.
 // On a touch screen a vertical swipe still scrolls the page (touch-action: pan-y): turning it there
 // takes a sideways swipe.
-import { initial, project } from "./ico"
+import { initial, project } from "./triacontahedron"
 
 const SIZE = 340
 const view = project(initial(), SIZE)
@@ -16,23 +16,24 @@ const view = project(initial(), SIZE)
     viewBox={`0 0 ${SIZE} ${SIZE}`}
     role="img"
     tabindex="0"
-    aria-label="An icosahedron: drag it, or use the arrow keys, to turn it"
+    aria-label="A rhombic triacontahedron, thirty golden rhombi: drag it, or use the arrow keys, to turn it"
     data-size={SIZE}
   >
     <path class="far" d={view.far} />
-    {view.points.filter((v) => !v.front).map((v) => <circle class="v v--far" cx={v.x} cy={v.y} r="3.5" />)}
+    {view.points.filter((v) => !v.front).map((v) => <circle class="v v--far" cx={v.x} cy={v.y} r="3" />)}
     {view.front.map((f) => <path class="face" d={f.d} style={`fill-opacity:${(0.03 + 0.16 * f.lit).toFixed(3)}`} />)}
     <path class="near" d={view.near} />
-    {view.points.filter((v) => v.front).map((v) => <circle class="v" cx={v.x} cy={v.y} r="3.5" />)}
+    {view.points.filter((v) => v.front).map((v) => <circle class="v" cx={v.x} cy={v.y} r="3" />)}
   </svg>
   <figcaption class="mono">
-    <span class="hint">Drag to turn it.</span> The name: icosahedrite, the first quasicrystal found in
-    nature, has an icosahedron's symmetry
+    <span class="hint">Drag to turn it.</span> A rhombic triacontahedron: thirty golden rhombi with the
+    icosahedron's symmetry, the shape some quasicrystals grow in. Icosahedrite, the first found in
+    nature, gave the engine its name
   </figcaption>
 </figure>
 
 <script>
-  import { axisAngle, initial, multiply, project, type Mat } from "./ico"
+  import { axisAngle, initial, multiply, project, type Mat } from "./triacontahedron"
 
   const NS = "http://www.w3.org/2000/svg"
   for (const svg of document.querySelectorAll<SVGSVGElement>(".crystal svg")) {
@@ -60,7 +61,7 @@ const view = project(initial(), SIZE)
       const view = project(m, size)
       // what is behind first, so the faces in front lie over it
       const dot = (v: { x: string; y: string; front: boolean }) =>
-        el("circle", { class: v.front ? "v" : "v v--far", cx: v.x, cy: v.y, r: "3.5" })
+        el("circle", { class: v.front ? "v" : "v v--far", cx: v.x, cy: v.y, r: "3" })
       const parts: Element[] = [el("path", { class: "far", d: view.far })]
       parts.push(...view.points.filter((v) => !v.front).map(dot))
       for (const f of view.front)

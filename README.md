@@ -82,7 +82,8 @@ math: typst               # optional; omit for LaTeX/KaTeX
   (`public/projects/moonkale-media/`) and a mock workspace where every editor is a view on one
   graph (`src/components/moonkale/`). Its facts come from Moonkale's README and vault.
 - `src/pages/projects/icosahedrite.astro`: the page of icosahedrite, the engine that builds this
-  site, smaller than the others and without a toy; its icosahedron is drawn in the page. Its facts come
+  site, smaller than the others; its one toy is a rhombic triacontahedron the reader turns
+  (`src/components/icosahedrite/`). Its facts come
   from the engine's README, MATHSTRUCT.md and vault. It lives under `/projects/` because
   `/icosahedrite/` redirects to the engine's own site (`site/redirects/`). Linked from the header's
   side-projects menu, not from the front page's project list.
