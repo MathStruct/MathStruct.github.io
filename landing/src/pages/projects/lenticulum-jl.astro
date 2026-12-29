@@ -1,8 +1,8 @@
 ---
 // /projects/lenticulum-jl: the promotional page of Lenticulum.jl. It replaces the Quartz page
 // built from content/projects/lenticulum-jl.md (which stays, for the site's search and link
-// previews). Its facts come from the library's README and vault, as of 2026-11-24
-// (MathStruct/Lenticulum.jl@7037623); update them from there, not from memory.
+// previews). Its facts come from the library's README and vault, as of 2026-12-29
+// (MathStruct/Lenticulum.jl@802a6bb); update them from there, not from memory.
 import Layout from "../../layouts/Layout.astro"
 import Nav from "../../components/Nav.astro"
 import Footer from "../../components/Footer.astro"
@@ -19,6 +19,7 @@ const links = {
   source: "https://github.com/MathStruct/Lenticulum.jl",
   doi: "https://doi.org/10.5281/zenodo.23314723",
   registry: "https://github.com/MathStruct/Registry",
+  backlog: "https://mathstruct.org/Lenticulum.jl/Project/Feature-Backlog/Feature-Backlog",
 }
 
 // Projects and terms the page mentions, for readers who don't know them. In the arrays below,
@@ -56,42 +57,53 @@ const ext: Record<string, string> = {
   weierstrass: "https://en.wikipedia.org/wiki/Stone%E2%80%93Weierstrass_theorem",
   newton: "https://en.wikipedia.org/wiki/Newton%27s_method",
   meanshift: "https://en.wikipedia.org/wiki/Mean_shift",
+  lean: "https://lean-lang.org/",
   plates: "https://en.wikipedia.org/wiki/Plate_notation",
+  uniform: "https://mathstruct.org/Lenticulum.jl/Relation-Learners/Uniform-Approximation-of-Compact-Relations",
+  univdiff: "https://mathstruct.org/Lenticulum.jl/Relation-Learners/Universal-Approximation-for-Implicit-Diffusion-Learners",
+  revisited: "https://mathstruct.org/Lenticulum.jl/Foundations/The-Table-Revisited",
+  loopy: "https://mathstruct.org/Lenticulum.jl/Gaussian-Graphs/Loopy-Message-Passing",
+  leannote: "https://mathstruct.org/Lenticulum.jl/Design/Formal-Verification-in-Lean",
+  hypergradient: "https://en.wikipedia.org/wiki/Hyperparameter_optimization",
   evidence: "https://en.wikipedia.org/wiki/Marginal_likelihood",
   gan: "https://en.wikipedia.org/wiki/Generative_adversarial_network",
 }
 const L = (key: string, text: string) => `<a class="il" href="${ext[key]}">${text}</a>`
 
+// The README's table "Functions and relations compared" (since December 2026; the older one,
+// polynomials against varieties, is kept and corrected in the vault's "The Table Revisited").
 const analogy = [
-  ["what is learned", "a function f : X → Y, like a polynomial", `a relation R ⊆ Z: the zero set of a polynomial, an ${L("variety", "algebraic variety")}`],
-  ["answering a query", "one forward evaluation", "root finding: solve r(z) = 0 for the unknowns"],
-  ["backpropagation", `reverse-mode ${L("ad", "automatic differentiation")}`, `the ${L("ift", "implicit function theorem")}`],
-  ["what it can approximate", `any continuous function on a bounded, closed set (${L("weierstrass", "Weierstraß")})`, "any compact smooth manifold: a closed surface, a loop (Nash–Tognoli)"],
-  ["how many answers", "always exactly one", "several, or none (then the closest point)"],
-  ["direction", "fixed: input → output", "none: any coordinate can be the input"],
-  ["cost of a query", "cheap", `expensive: an iterative solver (${L("newton", "Newton's method")}, …)`],
-  ["wiring", "a directed acyclic graph, as in a neural network", "any graph, loops included"],
+  ["what is learned", "a function f : X → Y", "a residual or an energy on the joint space Z; its zeros or minima are the relation"],
+  ["direction", "fixed when the model is built", "chosen per query, as far as the factor allows it"],
+  ["inference", "evaluate f", `solve: root finding, minimisation or ${L("bp", "message passing")}; in closed form for linear-Gaussian factors`],
+  ["answers", "exactly one", "none, one or several; a solver finds one per start, and minimising an energy returns an answer even where the relation has none"],
+  ["backward pass", `reverse-mode ${L("ad", "automatic differentiation")}`, `the ${L("ift", "implicit function theorem")}: one linear solve per answer; it fails where two answers meet`],
+  ["what can be approximated", "continuous functions on a bounded, closed set", `the relation itself, if compact; answers uniformly over the queries only where they vary continuously (${L("uniform", "relations")}, ${L("univdiff", "diffusion")}: the project's own proofs, not peer reviewed)`],
+  ["loss", "‖f(x) − y‖²", "‖r(z)‖² on the data is not enough, because r = 0 makes it zero everywhere; a second term must prevent that: the free energy, denoising (diffusion) or contrast with other points"],
+  ["uncertainty", "not included", "a belief per variable: exact for linear-Gaussian trees, otherwise approximate"],
+  ["cost of a query", "one evaluation", "usually many evaluations and linear solves"],
+  ["wiring", "a directed acyclic graph, evaluated in order", "any graph; message passing is exact on trees and approximate on loops"],
 ]
 
 const paths = [
   {
     id: "A",
     title: "Gaussian factor graphs",
-    body: `Exact state estimation and smoothing, as a ${L("kalman", "Kalman smoother")} does, on linear-Gaussian graphs; nonlinear measurements by linearisation; the free energy and its gradient. The graphs of ${L("gtsam", "GTSAM")}, with factors that can be learned.`,
+    body: `Exact state estimation and smoothing, as a ${L("kalman", "Kalman smoother")} does, on linear-Gaussian graphs, with a parallel Kalman smoother that stays accurate in 32-bit floats; nonlinear measurements and trajectories by linearisation; the free energy and its gradient. The graphs of ${L("gtsam", "GTSAM")}, with factors that can be learned.`,
     pkgs: ["LenticulumCore", "Mycelium", "Lenticulum"],
     link: { label: "Localisation tutorial", href: "https://mathstruct.org/Lenticulum.jl/api/dev/tutorials/08_localization/" },
   },
   {
     id: "B",
     title: "Relation learners",
-    body: `A ${L("diffusion", "diffusion model")} queried in any direction by root finding, with gradients through the solver, a Gaussian error bar around each answer (the Laplace approximation) and conditional sampling.`,
+    body: `A ${L("diffusion", "diffusion model")} queried in any direction by root finding, with gradients through the solver, a Gaussian error bar around each answer (the Laplace approximation) and conditional sampling. Several separately trained relations can be combined, to answer where all of them hold.`,
     pkgs: ["VariationalDiffusion"],
     link: { label: "Implicit Diffusion Learners", href: "https://mathstruct.org/Lenticulum.jl/Relation-Learners/Implicit-Diffusion-Learners" },
   },
   {
     id: "C",
     title: "Structure and regimes",
-    body: `Factors that switch between regimes, like a system with several operating modes; hierarchical models; ${L("em", "expectation maximisation")}; and search over model structures.`,
+    body: `Factors that switch between regimes, like a system with several operating modes; hierarchical models; ${L("em", "expectation maximisation")}; search over model structures; and ${L("hypergradient", "hyperparameters")} fitted by implicit differentiation.`,
     pkgs: ["Lenticulum", "Mycelium", "MyceliumLearning"],
     link: { label: "Switching mixtures tutorial", href: "https://mathstruct.org/Lenticulum.jl/api/dev/tutorials/11_switching_mixtures/" },
   },
@@ -103,13 +115,13 @@ const packages = [
   { name: "LenticulumCore", role: "the vocabulary", slug: "lenticulumcore", deps: ["LuxCore"],
     body: `What a factor is: its channels, polarities, energy and entropy. Also the belief types, the probability distributions a variable can carry (Gaussian, categorical, mixture, a point mass, samples), which convert to those of ${L("rxinfer", "RxInfer")}. It is to Lenticulum what ${L("luxcore", "LuxCore")} is to Lux: the interface, without the implementations.` },
   { name: "Mycelium", role: "inference", slug: "mycelium", deps: ["LenticulumCore"],
-    body: `How factors are wired and in what order they talk: graphs, messages, schedules, ${L("plates", "plates")} (repeated copies of a subgraph), cluster nodes (variables handled jointly) and the free energy. Lux has no counterpart to this layer, because in a neural network the wiring is a directed acyclic graph and the order follows from it.` },
+    body: `How factors are wired and in what order they talk: graphs, messages, schedules, ${L("plates", "plates")} (repeated copies of a subgraph), cluster nodes (variables handled jointly), batches of graphs, Kalman and trajectory smoothers, and the free energy. Lux has no counterpart to this layer, because in a neural network the wiring is a directed acyclic graph and the order follows from it.` },
   { name: "MyceliumLearning", role: "learning", slug: "myceliumlearning", deps: ["Mycelium", "ImplicitSolvers"],
-    body: `What changes the parameters, as opposed to what infers the beliefs: free-energy gradients, ${L("em", "expectation maximisation")} (EM) and the optimiser step.` },
+    body: `What changes the parameters, as opposed to what infers the beliefs: free-energy gradients, ${L("em", "expectation maximisation")} (EM), the optimiser step, hyperparameters, structure search and losses for learned energies.` },
   { name: "Lenticulum", role: "the factors", slug: "lenticulum", deps: ["Mycelium", "MyceliumLearning"],
     body: "The user-facing package: linear-Gaussian and nonlinear factors, linear constraints, switching and regime factors, likelihoods, and their closed-form M-steps (the update step of EM). The Gaussian factor doubles as the test oracle: everything it computes has a closed form, so the rest of the library is checked against it." },
   { name: "VariationalDiffusion", role: "relation learners", slug: "variationaldiffusion", deps: ["Mycelium", "ImplicitSolvers"],
-    body: `${L("diffusion", "Diffusion models")} as relations: the ${L("sde", "variance-preserving SDE")} of DDPM-style models, implicit inference with gradients through the solver, answers as a Gaussian (Laplace) or a mixture of branches, conditional sampling, and two inverse-problem solvers, ${L("reddiff", "RED-Diff")} and ProxDM.` },
+    body: `${L("diffusion", "Diffusion models")} as relations: the ${L("sde", "variance-preserving SDE")} of DDPM-style models, implicit inference with gradients through the solver, answers as a Gaussian (Laplace) or a mixture of branches, products of relations, conditional sampling, and two inverse-problem solvers, ${L("reddiff", "RED-Diff")} and ProxDM.` },
   { name: "ImplicitSolvers", role: "the numerics", slug: "implicitsolvers", deps: ["LinearAlgebra"],
     body: `The shared numerics: linear solves (dense, GMRES, MINRES), root finding (Picard, Broyden, ${L("newton", "Newton")}, trust region) and the linear systems that give gradients through the implicit function theorem. Every solve returns a report on how it converged.` },
 ]
@@ -122,7 +134,7 @@ const unreviewed = [
     body: `Implicit generative models, with the ${L("gan", "GAN")} read as a factor graph. A generator is a function with no residual behind it, so these factors run one way only.` },
 ]
 
-// The tabs of the sublibraries section: the six core packages, then the three unreviewed ones.
+// The tabs of the sublibraries section: the six core packages, then the three off the paths.
 const pkgTabs = [
   ...packages.map((k) => ({ ...k, reviewed: true })),
   ...unreviewed.map((k) => ({ ...k, reviewed: false })),
@@ -133,25 +145,29 @@ const works = [
   "Exact inference on linear-Gaussian graphs, checked on random trees against solving the whole joint Gaussian at once",
   "Switching chains, checked against enumerating every sequence of regimes",
   "Diffusion models as relations, queried in any direction; the learned field checked against the exact score (gradient of the log-density) of a Gaussian mixture",
-  "Several answers per query: <code>implicit_roots</code> and <code>implicit_mixture</code> collect the branches, <code>implicit_sample</code> samples a query",
+  "Several answers per query: <code>implicit_roots</code> and <code>implicit_mixture</code> collect the branches; <code>implicit_sample</code> draws samples, also under soft evidence and for several relations at once (with weighted particles, <code>twisted = true</code>)",
+  "A parallel Kalman smoother for long linear-Gaussian chains, accurate in 32-bit floats, and the most probable trajectory of a nonlinear state-space model",
+  "Hyperparameters fitted by differentiating through the fitted graph (<code>hypergradient</code>), and the evidence of a structure (<code>laplace_evidence</code>)",
   `Training a relation through its own inference, with any of Julia's ${L("ad", "automatic differentiation")} libraries, chosen per model: ${L("zygote", "Zygote")}, ${L("enzyme", "Enzyme")}, ${L("forwarddiff", "ForwardDiff")}, ${L("mooncake", "Mooncake")} or ${L("reactant", "Reactant")}`,
-  "Installable from the MathStruct registry, with eleven tutorials, the API documentation and a theory vault",
+  `Installable from the MathStruct registry, with eleven tutorials, the API documentation and a theory vault; many of its theorems ${L("leannote", "are proved in")} ${L("lean", "Lean 4")} (which checks the mathematics, not the Julia code)`,
 ]
 const limits = [
+  `On a graph with loops, message passing may not converge, and its answers are approximate (${L("loopy", "Loopy Message Passing")})`,
   "A multi-modal belief (a mixture) that reaches a Gaussian or constraint factor is replaced by one Gaussian with the same mean and covariance, unless the two share a cluster node",
-  `Inference cost grows quadratically with the number of factors that have their own parameters (${L("plates", "plates")}, repeated copies with shared parameters, are not affected)`,
+  `A sweep takes time linear in the size of the graph, but compiling a gradient with ${L("zygote", "Zygote")} through many factors with their own parameters is slow: about a minute for 961 of them`,
   "The diffusion learner finds the crest of a slightly blurred data density, not the exact set the data lies on, and every query returns a root, whether it lies on the relation or not",
+  "Point inference returns one branch of a multivalued relation; the sampler that draws by replacement is approximate",
   "Learned networks are small by design: a factor relates only a handful of coordinates",
 ]
 const next = [
   { text: "The factor graph as a compiled program, with Sophia as its compiler backend", href: "/projects/sophia" },
   { text: "Factor graphs edited as diagrams in Moonkale, the graph-native editor", href: "/projects/moonkale" },
-  { text: "Hyperparameters chosen by the evidence (the marginal likelihood), and incremental inference after a local change", href: links.vault },
-  { text: "The whole library to the standard of SciML, Julia's scientific machine learning ecosystem: any AD library, any array type (GPUs included), parallel, benchmarked", href: links.vault },
+  { text: "Incremental inference after a local change, as iSAM2 does: reuse what a new factor does not reach", href: links.backlog },
+  { text: "The whole library to the standard of SciML, Julia's scientific machine learning ecosystem: any AD library, any array type (GPUs included), parallel, benchmarked", href: links.backlog },
 ]
 
 const audiences = [
-  { who: "Learn by running code", start: "The tutorials: the circle, a trained MLP, a robot arm, GTSAM-style localisation, switching mixtures, …", href: links.tutorials },
+  { who: "Learn by running code", start: "The tutorials: the circle, a trained MLP, a robot arm, a force law from particle trajectories, GTSAM-style localisation, switching mixtures, …", href: links.tutorials },
   { who: "From machine learning", start: "Implicit Diffusion Learners → Backpropagation through Implicit Inference", href: "https://mathstruct.org/Lenticulum.jl/Relation-Learners/Implicit-Diffusion-Learners" },
   { who: "From statistics or robotics", start: "The localisation tutorial → The Linear Gaussian Chain → Bethe Free Energy", href: "https://mathstruct.org/Lenticulum.jl/api/dev/tutorials/08_localization/" },
   { who: "From category theory", start: "Factors are Parameterized Statistical Games, with the CT-ML wiki as background", href: "https://mathstruct.org/Lenticulum.jl/Foundations/Factors-are-Parameterized-Statistical-Games" },
@@ -161,7 +177,13 @@ const audiences = [
 const install = `using Pkg
 Pkg.Registry.add(RegistrySpec(url = "https://github.com/MathStruct/Registry.git"))   # once
 Pkg.add("Lenticulum")             # paths A and C
-Pkg.add("VariationalDiffusion")   # path B`
+Pkg.add("VariationalDiffusion")   # path B
+
+# the newest code: a clone, its six packages together
+lib = "/path/to/Lenticulum.jl/lib"
+Pkg.develop([PackageSpec(path = joinpath(lib, p * ".jl")) for p in
+    ("ImplicitSolvers", "LenticulumCore", "Mycelium", "MyceliumLearning",
+     "Lenticulum", "VariationalDiffusion")])`
 
 const example = `using VariationalDiffusion, LuxCore, Random
 sched = VPSDE()
@@ -172,7 +194,7 @@ m = ImplicitDiffusion(circle, field_nodes(Xoshiro(1), 2; samples = 8))
 
 up, _ = implicit_infer(m, [0.6,  0.5], [Inf, 0.0], ps, st)   # x clamped (∞), y free (0)
 dn, _ = implicit_infer(m, [0.6, -0.5], [Inf, 0.0], ps, st)   # same query, other start
-up.z[2], dn.z[2]                                              # ≈ (0.78, -0.78): two branches`
+up.z[2], dn.z[2]                                              # ≈ (0.77, -0.78): two branches`
 
 const bibtex = `@software{lenticulum,
   author    = {{MathStruct}},
@@ -278,20 +300,21 @@ const bibtex = `@software{lenticulum,
       <div class="wrap">
         <div class="section-head">
           <div>
-            <span class="eyebrow reveal">The analogy behind it</span>
-            <h2 class="reveal" style="--d:.05s">Polynomials <span class="serif">and varieties.</span></h2>
+            <span class="eyebrow reveal">Functions and relations</span>
+            <h2 class="reveal" style="--d:.05s">Evaluated, <span class="serif">or queried.</span></h2>
           </div>
           <p class="lede reveal" style="--d:.1s">
-            A neural network is like a fitted polynomial <em>y</em> = <em>f</em><sub>θ</sub>(<em>x</em>).
-            Lenticulum instead fits the set where a polynomial in all the coordinates is zero, as the
-            circle is the zero set of <em>x</em>² + <em>y</em>² − 1. The polynomial case is the clean
-            one, and it motivates every design choice:
+            The simplest example is algebra. A polynomial <em>y</em> = <em>p</em>(<em>x</em>) is a
+            function; the set where a polynomial in all the coordinates is zero, an
+            <a href={ext.variety}>algebraic variety</a>, is a relation. Every graph of a polynomial is
+            such a set, but so is the circle, the zero set of <em>x</em>² + <em>y</em>² − 1, and it is
+            not the graph of a function. What changes when a model learns the second kind:
           </p>
         </div>
         <div class="table-wrap reveal">
           <table class="compare">
             <thead>
-              <tr><th></th><th>explicit</th><th>implicit · Lenticulum</th></tr>
+              <tr><th></th><th>a function, evaluated</th><th>a relation, queried · Lenticulum</th></tr>
             </thead>
             <tbody>
               {analogy.map(([k, a, b]) => (
@@ -300,6 +323,11 @@ const bibtex = `@software{lenticulum,
             </tbody>
           </table>
         </div>
+        <p class="fineprint mono">
+          Until December 2026 this table was a simpler one, polynomials against varieties, the
+          project's first intuition. <a class="il" href={ext.revisited}>The Table Revisited</a> keeps
+          it and says what was wrong with it.
+        </p>
       </div>
     </section>
 
@@ -374,8 +402,9 @@ const bibtex = `@software{lenticulum,
           ))}
         </div>
         <p class="fineprint mono">
-          Off the three paths are three more packages, not yet reviewed as the core was. They are
-          listed with the others <a href="#packages">below</a>.
+          Off the three paths are three more packages, which get less attention: their tests run
+          weekly and when their own files change, not on every push. They are listed with the
+          others <a href="#packages">below</a>.
         </p>
       </div>
     </section>
@@ -390,8 +419,8 @@ const bibtex = `@software{lenticulum,
           </div>
           <p class="lede reveal" style="--d:.1s">
             Lenticulum is split into small packages under <code>lib/</code>, each built on others;
-            pick one to see what it does and what it builds on. All of them depend only on <a href={ext.luxcore}>LuxCore</a>, the
-            small interface package of <a href={ext.lux}>Lux</a>, and not on Lux itself or on
+            pick one to see what it does and what it builds on. The six of the three paths need only <a href={ext.luxcore}>LuxCore</a>, the
+            small interface package of <a href={ext.lux}>Lux</a>, and not Lux itself or
             training libraries like <a href={ext.zygote}>Zygote</a> and
             <a href={ext.optimisers}>Optimisers</a>. Automatic differentiation and
             <a href={ext.reactant}>Reactant</a> (which compiles models for GPUs and TPUs) are
@@ -403,7 +432,7 @@ const bibtex = `@software{lenticulum,
             {pkgTabs.map((k, i) => (
               <>
                 {i === packages.length && (
-                  <span class="pkg-group mono" role="presentation">Off the paths · not yet reviewed</span>
+                  <span class="pkg-group mono" role="presentation">Off the paths · tested weekly</span>
                 )}
                 <button
                   type="button"
@@ -434,7 +463,7 @@ const bibtex = `@software{lenticulum,
                 <div class="pkg-panel-head">
                   <h3 class="mono">{k.name}</h3>
                   <span class="pkg-role">{k.role}</span>
-                  {!k.reviewed && <span class="pkg-tag mono">not yet reviewed · tested weekly</span>}
+                  {!k.reviewed && <span class="pkg-tag mono">off the paths · tested weekly</span>}
                 </div>
                 <p class="pkg-body" set:html={k.body} />
                 <div class="pkg-deps">
@@ -505,7 +534,8 @@ const bibtex = `@software{lenticulum,
           </div>
           <p class="lede reveal" style="--d:.1s">
             What is exact is tested against closed-form answers; what is approximate says so. One
-            author, in the MathStruct registry, with APIs still moving.
+            main author, in the MathStruct registry, with APIs still moving. Much of the code is
+            written with AI agents, and not all of it has been reviewed by a person.
           </p>
         </div>
         <div class="status">
@@ -535,9 +565,10 @@ const bibtex = `@software{lenticulum,
           </div>
           <p class="lede reveal" style="--d:.1s">
             Lenticulum is in the <a href={links.registry}>MathStruct registry</a>, which Julia's
-            package manager uses alongside <a href={ext.general}>General</a>, the default one. A
-            registered version is a snapshot; for the newest code, clone the repository and
-            <code>Pkg.develop</code> it.
+            package manager uses alongside <a href={ext.general}>General</a>, the default one; it
+            needs Julia 1.12 or newer. The registered versions are a snapshot of November 2026; for
+            the newest code, clone the repository and <code>Pkg.develop</code> its packages together,
+            because they depend on each other.
           </p>
         </div>
         <div class="code-grid">

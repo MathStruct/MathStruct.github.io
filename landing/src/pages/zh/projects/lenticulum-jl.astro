@@ -17,6 +17,7 @@ const links = {
   source: "https://github.com/MathStruct/Lenticulum.jl",
   doi: "https://doi.org/10.5281/zenodo.23314723",
   registry: "https://github.com/MathStruct/Registry",
+  backlog: "https://mathstruct.org/Lenticulum.jl/Project/Feature-Backlog/Feature-Backlog",
 }
 
 // 页面提到的项目与术语，供不了解它们的读者参考。在下面这些数组里，
@@ -54,42 +55,52 @@ const ext: Record<string, string> = {
   weierstrass: "https://en.wikipedia.org/wiki/Stone%E2%80%93Weierstrass_theorem",
   newton: "https://en.wikipedia.org/wiki/Newton%27s_method",
   meanshift: "https://en.wikipedia.org/wiki/Mean_shift",
+  lean: "https://lean-lang.org/",
   plates: "https://en.wikipedia.org/wiki/Plate_notation",
+  uniform: "https://mathstruct.org/Lenticulum.jl/Relation-Learners/Uniform-Approximation-of-Compact-Relations",
+  univdiff: "https://mathstruct.org/Lenticulum.jl/Relation-Learners/Universal-Approximation-for-Implicit-Diffusion-Learners",
+  revisited: "https://mathstruct.org/Lenticulum.jl/Foundations/The-Table-Revisited",
+  loopy: "https://mathstruct.org/Lenticulum.jl/Gaussian-Graphs/Loopy-Message-Passing",
+  leannote: "https://mathstruct.org/Lenticulum.jl/Design/Formal-Verification-in-Lean",
+  hypergradient: "https://en.wikipedia.org/wiki/Hyperparameter_optimization",
   evidence: "https://en.wikipedia.org/wiki/Marginal_likelihood",
   gan: "https://en.wikipedia.org/wiki/Generative_adversarial_network",
 }
 const L = (key: string, text: string) => `<a class="il" href="${ext[key]}">${text}</a>`
 
+// README 的“函数与关系对比”表（2026 年 12 月起；旧表“多项式对簇”保留在笔记库的 The Table Revisited 中，并附更正）。
 const analogy = [
-  ["学到的是什么", "一个函数 f : X → Y，比如一个多项式", `一个关系 R ⊆ Z：某个多项式的零点集，一个${L("variety", "代数簇")}`],
-  ["回答一次查询", "一次前向求值", "求根：对未知量解方程 r(z) = 0"],
-  ["反向传播", `反向模式${L("ad", "自动微分")}`, `${L("ift", "隐函数定理")}`],
-  ["能逼近什么", `有界闭集上的任何连续函数（${L("weierstrass", "魏尔斯特拉斯")}）`, "任何紧光滑流形：一张闭曲面、一条回路（Nash–Tognoli）"],
-  ["答案有多少个", "永远恰好一个", "若干个，或者没有（此时给最近的点）"],
-  ["方向", "固定：输入 → 输出", "没有：任何坐标都可以是输入"],
-  ["一次查询的代价", "便宜", `昂贵：一个迭代求解器（${L("newton", "牛顿法")}，……）`],
-  ["连线方式", "有向无环图，如神经网络", "任意图，含回路"],
+  ["学到的是什么", "一个函数 f : X → Y", "联合空间 Z 上的一个残差或能量；它的零点或极小点就是关系"],
+  ["方向", "建模时就固定", "每次查询时选定，只要因子允许"],
+  ["推断", "对 f 求值", `求解：求根、最小化或${L("bp", "消息传递")}；线性-高斯因子有解析解`],
+  ["答案", "恰好一个", "没有、一个或若干个；求解器每个起点找到一个，而最小化能量即使在关系没有答案的地方也会返回一个答案"],
+  ["反向传播", `反向模式${L("ad", "自动微分")}`, `${L("ift", "隐函数定理")}：每个答案一次线性求解；在两个答案相遇处失效`],
+  ["能逼近什么", "有界闭集上的连续函数", `关系本身（若它是紧的）；只有在答案随查询连续变化的地方，才能对所有查询一致逼近（${L("uniform", "关系")}、${L("univdiff", "扩散")}：项目自己的证明，未经同行评审）`],
+  ["损失", "‖f(x) − y‖²", "只在数据上的 ‖r(z)‖² 不够，因为 r = 0 处处使它为零；需要第二项来防止：自由能、去噪（扩散）或与其他点的对比"],
+  ["不确定性", "不包含", "每个变量一个信念：在线性-高斯树上精确，否则近似"],
+  ["一次查询的代价", "一次求值", "通常是多次求值与线性求解"],
+  ["连线方式", "有向无环图，按顺序求值", "任意图；消息传递在树上精确、在回路上近似"],
 ]
 
 const paths = [
   {
     id: "A",
     title: "高斯因子图",
-    body: `在线性-高斯图上做精确的状态估计与平滑，如${L("kalman", "卡尔曼平滑器")}所做；非线性测量经线性化处理；自由能及其梯度。${L("gtsam", "GTSAM")} 的那张图，只是因子可以学习。`,
+    body: `在线性-高斯图上做精确的状态估计与平滑，如${L("kalman", "卡尔曼平滑器")}所做；一个在 32 位浮点下依然精确的并行卡尔曼平滑器；非线性测量与轨迹经线性化处理；自由能及其梯度。${L("gtsam", "GTSAM")} 的那张图，只是因子可以学习。`,
     pkgs: ["LenticulumCore", "Mycelium", "Lenticulum"],
     link: { label: "定位教程", href: "https://mathstruct.org/Lenticulum.jl/api/dev/tutorials/08_localization/" },
   },
   {
     id: "B",
     title: "关系学习器",
-    body: `一个${L("diffusion", "扩散模型")}，通过求根向任意方向查询，梯度穿透求解器，每个答案带高斯误差条（拉普拉斯近似），并支持条件采样。`,
+    body: `一个${L("diffusion", "扩散模型")}，通过求根向任意方向查询，梯度穿透求解器，每个答案带高斯误差条（拉普拉斯近似），并支持条件采样。几个分别训练的关系可以组合起来，回答它们同时成立之处。`,
     pkgs: ["VariationalDiffusion"],
     link: { label: "隐式扩散学习器", href: "https://mathstruct.org/Lenticulum.jl/Relation-Learners/Implicit-Diffusion-Learners" },
   },
   {
     id: "C",
     title: "结构与体制",
-    body: `在体制之间切换的因子，如同一个有多种运行模式的系统；分层模型；${L("em", "期望最大化")}；以及在模型结构上的搜索。`,
+    body: `在体制之间切换的因子，如同一个有多种运行模式的系统；分层模型；${L("em", "期望最大化")}；在模型结构上的搜索；以及经隐式微分拟合的${L("hypergradient", "超参数")}。`,
     pkgs: ["Lenticulum", "Mycelium", "MyceliumLearning"],
     link: { label: "切换混合教程", href: "https://mathstruct.org/Lenticulum.jl/api/dev/tutorials/11_switching_mixtures/" },
   },
@@ -101,13 +112,13 @@ const packages = [
   { name: "LenticulumCore", role: "词汇表", slug: "lenticulumcore", deps: ["LuxCore"],
     body: `因子是什么：它的通道、极性、能量与熵。还有信念类型——一个变量可以携带的概率分布（高斯、类别、混合、点质量、样本），可以转换成 ${L("rxinfer", "RxInfer")} 的对应类型。它至于 Lenticulum，正如 ${L("luxcore", "LuxCore")} 至于 Lux：只有接口，没有实现。` },
   { name: "Mycelium", role: "推断", slug: "mycelium", deps: ["LenticulumCore"],
-    body: `因子如何连线、按什么顺序交谈：图、消息、调度表、${L("plates", "盘（plate）")}（子图的重复副本）、簇节点（联合处理的变量）以及自由能。Lux 没有对应这一层的部件，因为神经网络里的连线是有向无环图，顺序由它直接给出。` },
+    body: `因子如何连线、按什么顺序交谈：图、消息、调度表、${L("plates", "盘（plate）")}（子图的重复副本）、簇节点（联合处理的变量）、成批的图、卡尔曼与轨迹平滑器，以及自由能。Lux 没有对应这一层的部件，因为神经网络里的连线是有向无环图，顺序由它直接给出。` },
   { name: "MyceliumLearning", role: "学习", slug: "myceliumlearning", deps: ["Mycelium", "ImplicitSolvers"],
-    body: `改变参数的部分，与推断信念的部分相对：自由能梯度、${L("em", "期望最大化")}（EM）与优化器步。` },
+    body: `改变参数的部分，与推断信念的部分相对：自由能梯度、${L("em", "期望最大化")}（EM）、优化器步、超参数、结构搜索，以及习得能量的损失函数。` },
   { name: "Lenticulum", role: "因子", slug: "lenticulum", deps: ["Mycelium", "MyceliumLearning"],
     body: "面向用户的包：线性-高斯与非线性因子、线性约束、切换与体制因子、似然，以及它们的解析 M 步（EM 的更新步）。高斯因子兼任测试基准：它算的一切都有解析形式，库的其余部分都与它核对。" },
   { name: "VariationalDiffusion", role: "关系学习器", slug: "variationaldiffusion", deps: ["Mycelium", "ImplicitSolvers"],
-    body: `作为关系的${L("diffusion", "扩散模型")}：DDPM 风格模型的${L("sde", "方差保持 SDE")}、梯度穿透求解器的隐式推断、以高斯（拉普拉斯）或分支混合形式给出的答案、条件采样，以及两个逆问题求解器：${L("reddiff", "RED-Diff")} 和 ProxDM。` },
+    body: `作为关系的${L("diffusion", "扩散模型")}：DDPM 风格模型的${L("sde", "方差保持 SDE")}、梯度穿透求解器的隐式推断、以高斯（拉普拉斯）或分支混合形式给出的答案、关系的乘积、条件采样，以及两个逆问题求解器：${L("reddiff", "RED-Diff")} 和 ProxDM。` },
   { name: "ImplicitSolvers", role: "数值计算", slug: "implicitsolvers", deps: ["LinearAlgebra"],
     body: `共享的数值计算：线性求解（稠密、GMRES、MINRES）、求根（Picard、Broyden、${L("newton", "牛顿")}、信赖域），以及给出隐函数定理梯度的线性系统。每次求解都返回一份关于收敛方式的报告。` },
 ]
@@ -120,7 +131,7 @@ const unreviewed = [
     body: `隐式生成模型，把${L("gan", "GAN")}读成一张因子图。生成器是一个背后没有残差的函数，所以这些因子只能单向运行。` },
 ]
 
-// 子库区的标签页：先是六个核心包，然后是三个未评审的。
+// 子库区的标签页：先是六个核心包，然后是路径之外的三个。
 const pkgTabs = [
   ...packages.map((k) => ({ ...k, reviewed: true })),
   ...unreviewed.map((k) => ({ ...k, reviewed: false })),
@@ -131,25 +142,29 @@ const works = [
   "线性-高斯图上的精确推断，在随机树上与一次性求解整个联合高斯核对",
   "切换链，与枚举所有体制序列核对",
   "作为关系、可向任意方向查询的扩散模型；习得的场与高斯混合的精确得分（对数密度的梯度）核对",
-  "每次查询多个答案：<code>implicit_roots</code> 与 <code>implicit_mixture</code> 收集分支，<code>implicit_sample</code> 对一次查询采样",
+  "每次查询多个答案：<code>implicit_roots</code> 与 <code>implicit_mixture</code> 收集分支；<code>implicit_sample</code> 抽取样本，也可在软证据下、对几个关系同时抽取（用加权粒子，<code>twisted = true</code>）",
+  "用于长线性-高斯链的并行卡尔曼平滑器，在 32 位浮点下依然精确；以及非线性状态空间模型的最可能轨迹",
+  "穿透拟合好的图求导来拟合超参数（<code>hypergradient</code>），以及一个结构的证据（<code>laplace_evidence</code>）",
   `经由自身推断训练一个关系，可在 Julia 的任意${L("ad", "自动微分")}库中选择，按模型决定：${L("zygote", "Zygote")}、${L("enzyme", "Enzyme")}、${L("forwarddiff", "ForwardDiff")}、${L("mooncake", "Mooncake")} 或 ${L("reactant", "Reactant")}`,
-  "可从 MathStruct registry 安装，附十一个教程、API 文档和一个理论笔记库",
+  `可从 MathStruct registry 安装，附十一个教程、API 文档和一个理论笔记库；其中许多定理${L("leannote", "已在")} ${L("lean", "Lean 4")} 中证明（Lean 检查的是数学，不是 Julia 代码）`,
 ]
 const limits = [
+  `在有回路的图上，消息传递未必收敛，其答案是近似的（${L("loopy", "有环消息传递")}）`,
   "到达高斯或约束因子的多峰信念（混合），若两者不在同一簇节点，就被替换为均值与协方差相同的一个高斯",
-  `推断代价随自带参数的因子数量二次增长（${L("plates", "盘")}——共享参数的重复副本——不受影响）`,
+  `一轮扫描的时间随图的大小线性增长，但用 ${L("zygote", "Zygote")} 编译穿过许多自带参数的因子的梯度很慢：961 个因子约需一分钟`,
   "扩散学习器找到的是略微模糊后的数据密度的峰，而不是数据所在的精确集合；且每次查询都返回一个根，无论它是否落在关系上",
+  "点推断只返回多值关系的一个分支；以替换方式抽样的采样器是近似的",
   "习得的网络刻意很小：一个因子只关联少数几个坐标",
 ]
 const next = [
   { text: "把因子图当作编译好的程序，以 Sophia 为编译器后端", href: "/zh/projects/sophia" },
   { text: "在图原生编辑器 Moonkale 中把因子图当图表编辑", href: "/zh/projects/moonkale" },
-  { text: "由证据（边际似然）选择超参数，以及局部改动后的增量推断", href: links.vault },
-  { text: "把整个库提升到 SciML（Julia 的科学机器学习生态）的标准：任意自动微分库、任意数组类型（含 GPU）、并行、带基准测试", href: links.vault },
+  { text: "局部改动后的增量推断，如 iSAM2：复用新因子到达不了的部分", href: links.backlog },
+  { text: "把整个库提升到 SciML（Julia 的科学机器学习生态）的标准：任意自动微分库、任意数组类型（含 GPU）、并行、带基准测试", href: links.backlog },
 ]
 
 const audiences = [
-  { who: "以运行代码来学习", start: "教程：圆、训练好的 MLP、机械臂、GTSAM 式定位、切换混合，……", href: links.tutorials },
+  { who: "以运行代码来学习", start: "教程：圆、训练好的 MLP、机械臂、从粒子轨迹得出的力定律、GTSAM 式定位、切换混合，……", href: links.tutorials },
   { who: "来自机器学习", start: "隐式扩散学习器 → 穿透隐式推断的反向传播", href: "https://mathstruct.org/Lenticulum.jl/Relation-Learners/Implicit-Diffusion-Learners" },
   { who: "来自统计学或机器人学", start: "定位教程 → 线性高斯链 → Bethe 自由能", href: "https://mathstruct.org/Lenticulum.jl/api/dev/tutorials/08_localization/" },
   { who: "来自范畴论", start: "因子就是参数化统计博弈，以范畴论与机器学习维基为背景", href: "https://mathstruct.org/Lenticulum.jl/Foundations/Factors-are-Parameterized-Statistical-Games" },
@@ -161,7 +176,7 @@ const zhDemos = demos.map((d, i) => i === 0 ? {
   ...d,
   title: "通过固定图像来分类",
   caption:
-    "同一个 (图像, 标签) 的扩散模型，训练于 MNIST。把 784 个像素固定，放开 10 个标签坐标（独热编码），根就是分类结果：在 9000 个测试数字上为 96.1%，与建在同一网络上的标准扩散分类器（95.8%）大致相当。最模糊的数字落在两个编码之间，比如这个写得像 a 的 2：0.49 / 3: 0.48。另一个方向，从标签到图像，这个模型尚不支持；笔记里说明了原因。",
+    "同一个 (图像, 标签) 的扩散模型，训练于 MNIST。把 784 个像素固定，放开 10 个标签坐标（独热编码），根就是分类结果：在 9000 个测试数字上为 96.1%，与建在同一网络上的标准扩散分类器（95.8%）大致相当。最模糊的数字落在两个编码之间，比如这个写得像 a 的 2：0.49 / 3: 0.48。另一个方向，从标签到图像，这个模型做不到（8–25% 的样本显示所要求的数字）；一个带高斯参考能量的卷积能量网络，在训练时像查询那样保持标签干净，则有 76.5% 的样本是可辨认的数字，同一网络的分类准确率为 96.8%。笔记里两者都有。",
   alt: "八个手写测试数字，每个的标题是其根的两个最大标签坐标，例如写得像 a 的 2 为 2: 0.49 · 3: 0.48",
   source: { ...d.source, label: "双向 MNIST" },
 } : d)
@@ -169,7 +184,13 @@ const zhDemos = demos.map((d, i) => i === 0 ? {
 const install = `using Pkg
 Pkg.Registry.add(RegistrySpec(url = "https://github.com/MathStruct/Registry.git"))   # 一次性
 Pkg.add("Lenticulum")             # 路径 A 与 C
-Pkg.add("VariationalDiffusion")   # 路径 B`
+Pkg.add("VariationalDiffusion")   # 路径 B
+
+# 最新的代码：一个克隆，六个包一起加入
+lib = "/path/to/Lenticulum.jl/lib"
+Pkg.develop([PackageSpec(path = joinpath(lib, p * ".jl")) for p in
+    ("ImplicitSolvers", "LenticulumCore", "Mycelium", "MyceliumLearning",
+     "Lenticulum", "VariationalDiffusion")])`
 
 const example = `using VariationalDiffusion, LuxCore, Random
 sched = VPSDE()
@@ -180,7 +201,7 @@ m = ImplicitDiffusion(circle, field_nodes(Xoshiro(1), 2; samples = 8))
 
 up, _ = implicit_infer(m, [0.6,  0.5], [Inf, 0.0], ps, st)   # x 固定（∞），y 自由（0）
 dn, _ = implicit_infer(m, [0.6, -0.5], [Inf, 0.0], ps, st)   # 同一查询，另一起点
-up.z[2], dn.z[2]                                              # ≈ (0.78, -0.78)：两个分支`
+up.z[2], dn.z[2]                                              # ≈ (0.77, -0.78)：两个分支`
 
 const bibtex = `@software{lenticulum,
   author    = {{MathStruct}},
@@ -274,17 +295,17 @@ const bibtex = `@software{lenticulum,
       <div class="wrap">
         <div class="section-head">
           <div>
-            <span class="eyebrow reveal">背后的类比</span>
-            <h2 class="reveal" style="--d:.05s">多项式<span class="serif">与簇。</span></h2>
+            <span class="eyebrow reveal">函数与关系</span>
+            <h2 class="reveal" style="--d:.05s">求值，<span class="serif">还是查询。</span></h2>
           </div>
           <p class="lede reveal" style="--d:.1s">
-            神经网络像一个拟合出的多项式 <em>y</em> = <em>f</em><sub>θ</sub>(<em>x</em>)。Lenticulum 拟合的是某个含全部坐标的多项式为零的点集，正如圆是 <em>x</em>² + <em>y</em>² − 1 的零点集。多项式的情形最干净，它启发了每一个设计选择：
+            最简单的例子是代数。多项式 <em>y</em> = <em>p</em>(<em>x</em>) 是一个函数；某个含全部坐标的多项式为零的点集——一个<a href={ext.variety}>代数簇</a>——是一个关系。每个多项式的图像都是这样的点集，但圆也是，它是 <em>x</em>² + <em>y</em>² − 1 的零点集，却不是任何函数的图像。当模型学的是后一种时，变化的是：
           </p>
         </div>
         <div class="table-wrap reveal">
           <table class="compare">
             <thead>
-              <tr><th></th><th>显式</th><th>隐式 · Lenticulum</th></tr>
+              <tr><th></th><th>函数，求值</th><th>关系，查询 · Lenticulum</th></tr>
             </thead>
             <tbody>
               {analogy.map(([k, a, b]) => (
@@ -293,6 +314,9 @@ const bibtex = `@software{lenticulum,
             </tbody>
           </table>
         </div>
+        <p class="fineprint mono">
+          2026 年 12 月之前，这里是一张更简单的表：多项式对簇，项目最初的直觉。<a class="il" href={ext.revisited}>The Table Revisited</a> 保留了它，并说明了它错在哪里。
+        </p>
       </div>
     </section>
 
@@ -357,7 +381,7 @@ const bibtex = `@software{lenticulum,
           ))}
         </div>
         <p class="fineprint mono">
-          三条路径之外还有三个包，尚未像核心部分那样经过评审。它们与其余包一起列在<a href="#packages">下面</a>。
+          三条路径之外还有三个包，得到的关注较少：它们的测试每周运行一次，在自身文件改动时也运行，而不是每次推送都运行。它们与其余包一起列在<a href="#packages">下面</a>。
         </p>
       </div>
     </section>
@@ -371,7 +395,7 @@ const bibtex = `@software{lenticulum,
             <h2 class="reveal" style="--d:.05s">九个包，<span class="serif">一套技术栈。</span></h2>
           </div>
           <p class="lede reveal" style="--d:.1s">
-            Lenticulum 拆成 <code>lib/</code> 下的小包，层层相叠；点开一个，看它做什么、建立在什么之上。它们都只依赖 <a href={ext.luxcore}>LuxCore</a>——<a href={ext.lux}>Lux</a> 的小接口包——而不依赖 Lux 本身，也不依赖 <a href={ext.zygote}>Zygote</a> 和 <a href={ext.optimisers}>Optimisers</a> 这类训练库。自动微分和 <a href={ext.reactant}>Reactant</a>（把模型编译到 GPU 和 TPU 上）由包扩展在你加载它们时自动开启。
+            Lenticulum 拆成 <code>lib/</code> 下的小包，层层相叠；点开一个，看它做什么、建立在什么之上。三条路径上的六个包只需要 <a href={ext.luxcore}>LuxCore</a>——<a href={ext.lux}>Lux</a> 的小接口包——而不需要 Lux 本身，也不需要 <a href={ext.zygote}>Zygote</a> 和 <a href={ext.optimisers}>Optimisers</a> 这类训练库。自动微分和 <a href={ext.reactant}>Reactant</a>（把模型编译到 GPU 和 TPU 上）由包扩展在你加载它们时自动开启。
           </p>
         </div>
         <div class="pkg-tabs reveal" data-pkg-tabs>
@@ -379,7 +403,7 @@ const bibtex = `@software{lenticulum,
             {pkgTabs.map((k, i) => (
               <>
                 {i === packages.length && (
-                  <span class="pkg-group mono" role="presentation">路径之外 · 尚未评审</span>
+                  <span class="pkg-group mono" role="presentation">路径之外 · 每周测试</span>
                 )}
                 <button
                   type="button"
@@ -410,7 +434,7 @@ const bibtex = `@software{lenticulum,
                 <div class="pkg-panel-head">
                   <h3 class="mono">{k.name}</h3>
                   <span class="pkg-role">{k.role}</span>
-                  {!k.reviewed && <span class="pkg-tag mono">尚未评审 · 每周测试</span>}
+                  {!k.reviewed && <span class="pkg-tag mono">路径之外 · 每周测试</span>}
                 </div>
                 <p class="pkg-body" set:html={k.body} />
                 <div class="pkg-deps">
@@ -479,7 +503,7 @@ const bibtex = `@software{lenticulum,
             <h2 class="reveal" style="--d:.05s">一个原型，<span class="serif">经过了测试。</span></h2>
           </div>
           <p class="lede reveal" style="--d:.1s">
-            精确的部分与解析形式核对；近似的部分明确说明。单一作者，在 MathStruct registry 中，API 仍在变动。
+            精确的部分与解析形式核对；近似的部分明确说明。一位主要作者，在 MathStruct registry 中，API 仍在变动。许多代码是与 AI 智能体一起写的，并非全部都经过人工审阅。
           </p>
         </div>
         <div class="status">
@@ -508,7 +532,7 @@ const bibtex = `@software{lenticulum,
             <h2 class="reveal" style="--d:.05s">在 Julia 里<span class="serif">开始。</span></h2>
           </div>
           <p class="lede reveal" style="--d:.1s">
-            Lenticulum 在 <a href={links.registry}>MathStruct registry</a> 中，Julia 的包管理器把它与默认的 <a href={ext.general}>General</a> 并用。注册的版本是一个快照；要最新的代码，克隆仓库后 <code>Pkg.develop</code>。
+            Lenticulum 在 <a href={links.registry}>MathStruct registry</a> 中，Julia 的包管理器把它与默认的 <a href={ext.general}>General</a> 并用。需要 Julia 1.12 或更新版本。注册的版本是 2026 年 11 月的快照；要最新的代码，克隆仓库后用 <code>Pkg.develop</code> 把它的几个包一起加入，因为它们相互依赖。
           </p>
         </div>
         <div class="code-grid">
