@@ -153,9 +153,9 @@ export function initial(): Mat {
 
 /** What to draw for rotation `m`, in a square of side `size`: the faces turned toward the reader
  * (with how much light each gets, 0 to 1), the edges in front and the edges behind as SVG paths,
- * and the corners with whether each is in front. +z points at the reader, +y up. */
-export function project(m: Mat, size: number) {
-  const r = size * 0.44
+ * and the corners with whether each is in front. +z points at the reader, +y up; `r` is the
+ * radius it is drawn at. */
+export function project(m: Mat, size: number, r = size * 0.44) {
   const c = size / 2
   const p = vertices.map((v) => apply(m, v))
   const xy = p.map((v) => [c + r * v[0], c - r * v[1]] as const)
@@ -182,14 +182,61 @@ export function project(m: Mat, size: number) {
   return { front, near, far: back, points }
 }
 
+// Which of two pieces hides the other. Any two of them are split by a plane (they fill the solid
+// without overlapping and are convex), and that plane still splits them when they are moved apart,
+// since each moves along the line through its own centre, which lies on its own side. Its normal is
+// one of the 15 cross products of two axes: a face's normal or that of an edge of each. Seen along z,
+// the piece on the side the normal points to is in front when the normal points at the reader.
+// Sorting by the centres' depth instead is wrong for neighbours of different shapes: a flat piece's
+// centre can be nearer the reader than that of the tall piece lying over it.
+const pieceAxes: number[][] = []
+for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) for (let k = j + 1; k < 6; k++) pieceAxes.push([i, j, k])
+const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const normals: Vec[] = []
+for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) normals.push(unit(cross(axes[i], axes[j])))
+/** for each pair of pieces, a normal with piece `a` on the side it points to and `b` on the other */
+const splits: { a: number; b: number; n: Vec }[] = []
+for (let a = 0; a < pieces.length; a++)
+  for (let b = a + 1; b < pieces.length; b++) {
+    const span = (piece: Piece, n: Vec) => {
+      const t = piece.corners.map((v) => dot(v, n))
+      return [Math.min(...t), Math.max(...t)]
+    }
+    const split = normals.flatMap((n) => {
+      const [loA, hiA] = span(pieces[a], n)
+      const [loB, hiB] = span(pieces[b], n)
+      if (loA >= hiB - 1e-9) return [{ a, b, n }]
+      if (loB >= hiA - 1e-9) return [{ a: b, b: a, n }]
+      return []
+    })[0]
+    if (!split) throw new Error(`rhombohedra ${a} and ${b}: no plane between them`)
+    splits.push(split)
+  }
+
+/** whether the outlines of two pieces on the screen overlap (more than along an edge): the outline
+ * of a projected parallelepiped is a polygon whose sides run along its three projected axes, so the
+ * lines across those six directions are the only ones that can keep the two apart */
+function overlap(p: Vec[], q: Vec[], dirs: Vec[]) {
+  return dirs.every(([x, y]) => {
+    const l = Math.hypot(x, y)
+    if (l < 1e-9) return true
+    const t = (v: Vec) => (v[0] * -y + v[1] * x) / l
+    const tp = p.map(t)
+    const tq = q.map(t)
+    return Math.max(...tp) > Math.min(...tq) + 1e-6 && Math.max(...tq) > Math.min(...tp) + 1e-6
+  })
+}
+
 /** What to draw when the solid is taken apart by `apart` (0 whole, 1 well apart): the faces of the
- * rhombohedra turned toward the reader, farthest piece first so nearer ones lie over it. Each piece
- * moves out along the line from the centre through its own centre. */
+ * rhombohedra turned toward the reader, each piece after those it hides, so nearer ones lie over the
+ * farther. Each piece moves out along the line from the centre through its own centre. Also the
+ * radius the solid is drawn at, which shrinks as the pieces move out, so they stay in the square. */
 export function projectPieces(m: Mat, size: number, apart: number) {
   const r = size * 0.44 * (1 / (1 + 0.55 * apart))
   const c = size / 2
   const f = (n: number) => n.toFixed(1)
   const light: Vec = unit([-0.35, 0.55, 0.76])
+  const turned = axes.map((g) => apply(m, g))
   const out = pieces.map((piece) => {
     const shift = scale(piece.centre, 1.1 * apart)
     const p = piece.corners.map((v) => apply(m, add(v, shift)))
@@ -198,15 +245,39 @@ export function projectPieces(m: Mat, size: number, apart: number) {
       const q = face.map((n) => p[n])
       // outward: away from the piece's own centre
       const fc = scale(add(...q), 1 / 4)
-      const e1 = [q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]]
-      const e2 = [q[3][0] - q[0][0], q[3][1] - q[0][1], q[3][2] - q[0][2]]
-      let n = unit([e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]])
+      const e1: Vec = [q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]]
+      const e2: Vec = [q[3][0] - q[0][0], q[3][1] - q[0][1], q[3][2] - q[0][2]]
+      let n = unit(cross(e1, e2))
       if (dot(n, [fc[0] - mid[0], fc[1] - mid[1], fc[2] - mid[2]]) < 0) n = scale(n, -1)
       if (n[2] <= 1e-9) return []
       const d = `M${q.map((v) => `${f(c + r * v[0])} ${f(c - r * v[1])}`).join("L")}Z`
       return [{ d, lit: Math.max(0, dot(n, light)) }]
     })
-    return { z: mid[2], prolate: piece.prolate, faces }
+    return { z: mid[2], prolate: piece.prolate, faces, p }
   })
-  return out.sort((a, b) => a.z - b.z)
+  // behind[k]: the pieces piece k hides, which are drawn before it
+  const behind: number[][] = out.map(() => [])
+  for (const { a, b, n } of splits) {
+    const nz = apply(m, n)[2]
+    if (Math.abs(nz) < 1e-9) continue
+    const dirs = [...pieceAxes[a], ...pieceAxes[b]].map((l) => turned[l])
+    if (!overlap(out[a].p, out[b].p, dirs)) continue
+    if (nz > 0) behind[a].push(b)
+    else behind[b].push(a)
+  }
+  // a depth-first order in which each piece comes after those it hides, the farthest first where
+  // nothing decides; there is no cycle to break, as the tiling comes from a lifting (a regular one)
+  const order: number[] = []
+  const state = out.map(() => 0)
+  const visit = (k: number) => {
+    if (state[k]) return
+    state[k] = 1
+    for (const j of behind[k].sort((x, y) => out[x].z - out[y].z)) visit(j)
+    order.push(k)
+  }
+  out
+    .map((_, k) => k)
+    .sort((x, y) => out[x].z - out[y].z)
+    .forEach(visit)
+  return { r, pieces: order.map((k) => ({ z: out[k].z, prolate: out[k].prolate, faces: out[k].faces })) }
 }

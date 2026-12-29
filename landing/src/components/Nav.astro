@@ -25,18 +25,16 @@ const links = zh
   ? [
       { href: "/zh/#projects", label: "项目" },
       { href: "/zh/#approach", label: "方法" },
-      { href: "/blog/", label: "博客" },
       { href: "/zh/about", label: "关于" },
       { href: "/zh/people/", label: "成员" },
     ]
   : [
       { href: "/#projects", label: "Projects" },
       { href: "/#approach", label: "Approach" },
-      { href: "/blog/", label: "Blog" },
       { href: "/about", label: "About" },
       { href: "/people/", label: "People" },
     ]
-  .map((l, i) => (de ? { ...l, label: ["Projekte", "Ansatz", "Blog", "Über uns", "Personen"][i] } : l))
+  .map((l, i) => (de ? { ...l, label: ["Projekte", "Ansatz", "Über uns", "Personen"][i] } : l))
 // Side projects get their own dropdown (a labelled group in the mobile menu).
 const sideLabel = zh ? "副项目" : de ? "Nebenprojekte" : "Side projects"
 const sideLinks = [

@@ -18,7 +18,7 @@ Every page starts with a YAML block. Only `title` is required.
 title: The title shown at the top of the page
 authors:              # bylines; must match a heading on the People page
   - Daniel Boigk
-created: 2026-09-13   # publication date — controls blog ordering
+created: 2026-09-13   # the date the page is listed and dated by
 description: One sentence used in previews, search and RSS.
 tags:
   - category-theory
@@ -36,7 +36,6 @@ hyphens for spaces), so add one once and the bylines take care of themselves.
 
 | Path | What belongs there |
 | --- | --- |
-| `content/blog/` | Dated, signed posts. Filename `YYYY-MM-DD-slug.md`. |
 | `content/notes/` | Undated reference notes, definitions, work in progress. |
 | `content/projects/` | One page per project, pointing at its real home. |
 | `content/templates/` | Obsidian templates. Not published. |
@@ -72,7 +71,7 @@ $\lim_{h \to 0} \frac{f(x+h) - f(x)}{h}$.
 
 Pinning is how you keep a cleaned-up note clean: once a page is pure, `math:`
 makes the build complain if someone slips the other syntax back in. See
-[[blog/2026-09-11-formulas-in-typst|the Typst post]] for a pinned page and
+[[projects/lenticulum-jl|the Lenticulum.jl page]] for a pinned page and
 [[notes/mixed-math|the mixed note]] for an unpinned one.
 
 > [!warning] Where auto-detection falls down

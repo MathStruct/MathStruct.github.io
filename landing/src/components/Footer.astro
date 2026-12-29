@@ -2,7 +2,7 @@
 import Wordmark from "./Wordmark.astro"
 
 // The Chinese pages in src/pages/zh/ reuse this footer with Chinese labels (Nav.astro tells the
-// two languages apart the same way). Blog, notes and the authoring guide are English only, so
+// two languages apart the same way). Notes and the authoring guide are English only, so
 // their links stay; About and People have Chinese copies.
 const zh = Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "").startsWith("/zh")
 
@@ -23,7 +23,6 @@ const columns = zh
         links: [
           { label: "关于", href: "/zh/about" },
           { label: "成员", href: "/zh/people/" },
-          { label: "博客", href: "/blog/" },
           { label: "笔记", href: "/notes/" },
           { label: "写作指南", href: "/guides/authoring" },
         ],
@@ -54,7 +53,6 @@ const columns = zh
     links: [
       { label: "About", href: "/about" },
       { label: "People", href: "/people/" },
-      { label: "Blog", href: "/blog/" },
       { label: "Notes", href: "/notes/" },
       { label: "Authoring guide", href: "/guides/authoring" },
     ],
