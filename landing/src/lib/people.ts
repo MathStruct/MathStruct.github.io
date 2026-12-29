@@ -3,8 +3,8 @@
 // is one entry here, plus their Markdown note in content/people/<slug>.md, which stays for the
 // site's search, graph and link previews. Keep the two in step.
 //
-// The slug is the name in lower case, hyphenated, as blog bylines spell it (personSlug in
-// lib/blog.ts), so `authors: [Your Name]` in a post links to the page made from your entry.
+// The slug is the name in lower case, hyphenated, as the engine's bylines spell it, so
+// `authors: [Your Name]` in a note links to the page made from your entry.
 
 /** A string in both languages of the site. */
 export interface T {

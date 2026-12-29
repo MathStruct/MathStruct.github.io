@@ -5,8 +5,9 @@
 // itself while it is on screen and nobody is turning it, unless the reader asked for reduced motion.
 // On a touch screen a vertical swipe still scrolls the page (touch-action: pan-y): turning it there
 // takes a sideways swipe. The slider below it (or the button) takes it apart into the twenty golden
-// rhombohedra it is made of, ten tall and ten flat, each moved out from the centre; the controls
-// need JavaScript and are hidden without it.
+// rhombohedra it is made of, ten tall and ten flat, each moved out from the centre: over the first
+// steps the see-through solid fades into the shaded pieces, and the button moves them with an ease
+// in and out. The controls need JavaScript and are hidden without it.
 import { initial, project } from "./triacontahedron"
 
 const SIZE = 340
@@ -52,9 +53,15 @@ const view = project(initial(), SIZE)
     const button = fig.querySelector<HTMLButtonElement>(".apart-btn")!
     const slider = fig.querySelector<HTMLInputElement>(".apart input")!
     const size = Number(svg.dataset.size)
-    // how far apart the rhombohedra are (0: the whole solid), and where the button sends them
+    // how far apart the rhombohedra are (0: the whole solid), and where the button sends them: from
+    // `from` at the time `since`, over DURATION milliseconds
     let apart = 0
     let target = 0
+    let from = 0
+    let since = 0
+    const DURATION = 1600
+    // the part of the way over which the solid turns into its pieces
+    const FADE = 0.22
     let m: Mat = initial()
     // turning speed in radians per frame about the screen's y and x axes
     let vx = 0
@@ -75,7 +82,7 @@ const view = project(initial(), SIZE)
       return e
     }
     const draw = () => {
-      if (apart > 0.002) return drawPieces()
+      if (apart > 0.0005) return drawPieces()
       const view = project(m, size)
       // what is behind first, so the faces in front lie over it
       const dot = (v: { x: string; y: string; front: boolean }) =>
@@ -88,18 +95,32 @@ const view = project(initial(), SIZE)
       svg.replaceChildren(...parts)
     }
     const drawPieces = () => {
+      // s: 0 looks as the whole solid does (its faint faces, edges and corners), 1 as the pieces do
+      const x = Math.min(1, apart / FADE)
+      const s = x * x * (3 - 2 * x)
+      const { r, pieces } = projectPieces(m, size, apart)
       const parts: Element[] = []
-      for (const piece of projectPieces(m, size, apart))
+      for (const piece of pieces)
         for (const f of piece.faces) {
-          const ink = piece.prolate ? 30 + 34 * f.lit : 4 + 12 * f.lit
+          const ink = (1 - s) * (3 + 16 * f.lit) + s * (piece.prolate ? 30 + 34 * f.lit : 4 + 12 * f.lit)
           parts.push(
             el("path", {
               class: "piece",
               d: f.d,
-              style: `fill:color-mix(in srgb, currentColor ${ink.toFixed(0)}%, var(--bg))`,
+              style: `fill:color-mix(in srgb, currentColor ${ink.toFixed(1)}%, var(--bg));stroke-width:${(1.5 - 0.5 * s).toFixed(2)}`,
             }),
           )
         }
+      if (s < 1) {
+        // the edges behind and the corners of the whole solid, fading out over the pieces
+        const view = project(m, size, r)
+        const ghost = el("g", { style: `opacity:${(1 - s).toFixed(3)}` })
+        ghost.append(
+          el("path", { class: "far", d: view.far }),
+          ...view.points.map((v) => el("circle", { class: v.front ? "v" : "v v--far", cx: v.x, cy: v.y, r: "3" })),
+        )
+        parts.push(ghost)
+      }
       svg.replaceChildren(...parts)
     }
     const showApart = () => {
@@ -108,7 +129,7 @@ const view = project(initial(), SIZE)
       button.textContent = open ? "Put it together" : "Take it apart"
       button.setAttribute("aria-pressed", String(open))
     }
-    const tick = () => {
+    const tick = (now: number) => {
       frame = 0
       if (!dragging) {
         vx *= 0.95
@@ -119,9 +140,12 @@ const view = project(initial(), SIZE)
           vy += (0.0015 - vy) * 0.02
         }
       }
-      const moving = Math.abs(target - apart) > 0.001
+      const moving = apart !== target
       if (moving) {
-        apart += calm.matches ? target - apart : (target - apart) * 0.08
+        // eased in and out, so the pieces start and stop gently
+        const t = calm.matches ? 1 : Math.min(1, Math.max(0, (now - since) / DURATION))
+        const e = t < 0.5 ? 4 * t * t * t : 1 - (2 - 2 * t) ** 3 / 2
+        apart = t >= 1 ? target : from + (target - from) * e
         showApart()
       }
       if (Math.hypot(vx, vy) > 1e-5 || moving) {
@@ -159,6 +183,8 @@ const view = project(initial(), SIZE)
     }
     button.addEventListener("click", () => {
       target = target > 0.5 ? 0 : 1
+      from = apart
+      since = performance.now()
       showApart()
       wake()
     })

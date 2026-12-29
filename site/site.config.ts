@@ -4,13 +4,16 @@
 export default {
   pageTitle: "MathStruct",
   baseUrl: "mathstruct.org",
-  // Obsidian note templates (e.g. the blog post template), not pages
+  // Obsidian note templates, not pages
   ignorePatterns: ["templates"],
   // this site owns the custom domain: write the CNAME file, so a deploy that replaces the whole
   // published site keeps it
   cname: true,
-  // blog posts are listed and dated by when they were published
+  // notes are listed and dated by when they were published
   defaultDateType: "created",
+  // the blog is gone until there is something to write in it (its posts are in the git history,
+  // removed 2026-12-29); this entry can go once the site is deployed without it
+  removedPaths: ["blog/"],
   // notes may mix Typst and LaTeX: each formula is tried with Typst first, anything Typst
   // rejects falls through to KaTeX. Pin a page with `math: typst` or `math: latex`.
   math: ["typst", "katex"],

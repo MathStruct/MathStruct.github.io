@@ -2,7 +2,7 @@
 
 The organisation website for [MathStruct](https://github.com/MathStruct). The front page, the about page and
 a few promotional pages (`/projects/lenticulum-jl`, `/projects/lenticulumLM`, `/projects/sophia`, `/projects/sophialang`, `/projects/moonkale`, `/projects/category-theory-ml-wiki`, `/projects/icosahedrite`) are a small [Astro](https://astro.build)
-site in `landing/`; everything else (blog, projects,
+site in `landing/`; everything else (projects,
 people, notes) is built with [icosahedrite](https://github.com/MathStruct/Icosahedrite) from an Obsidian vault, in the
 same style as the project wikis.
 
@@ -15,8 +15,7 @@ same style as the project wikis.
 ├── content/           # the site — this is what you edit
 │   ├── index.md       #   landing page
 │   ├── about.md
-│   ├── people/        #   one page per person; blog bylines link to them
-│   ├── blog/          #   dated, signed posts (YYYY-MM-DD-slug.md)
+│   ├── people/        #   one page per person; bylines link to them
 │   ├── notes/         #   undated reference notes
 │   ├── projects/      #   one page per project
 │   ├── guides/        #   authoring guide
@@ -38,7 +37,7 @@ See [the authoring guide](content/guides/authoring.md). The short version:
 ---
 title: Post title
 authors: [Your Name]      # byline; add content/people/your-name.md
-created: 2026-09-13       # publication date; blog is sorted by it, newest first
+created: 2026-09-13       # publication date; pages are listed and dated by it
 description: One sentence.
 math: typst               # optional; omit for LaTeX/KaTeX
 ---
@@ -103,7 +102,6 @@ previews; keep the two in step. A folder in `public/` must not have the name of 
 theme that share the engine's `theme` setting, so a choice made on one page holds on all of them.
 
 - The project list is `landing/src/lib/projects.ts`; keep it in step with `content/projects/`.
-- The latest three blog posts are read from `content/blog/` at build time: nothing to update.
 - `content/index.md` is not shown as a page any more, but it still feeds the site's search.
 
 `site/build.sh --serve` shows them with the rest of the site.

@@ -5,10 +5,7 @@ import FactorGraph from "../../components/FactorGraph.astro"
 import Glyph from "../../components/Glyph.astro"
 import Footer from "../../components/Footer.astro"
 import { zhProjects, zhLayer } from "../../lib/projects.zh"
-import { latestPosts, personSlug } from "../../lib/blog"
 
-const posts = latestPosts(3)
-const fmt = new Intl.DateTimeFormat("zh-CN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
 
 // 与英文首页（../index.astro）保持一致；链接指向中文页面（尚无中文版的保持英文链接）
 const stats = [
@@ -223,45 +220,6 @@ const meets = [
         </div>
       </div>
     </section>
-
-    <!-- ------------------------------------------------------------------ blog -->
-    {
-      posts.length > 0 && (
-        <section class="section" id="writing">
-          <div class="wrap">
-            <div class="blog-head">
-              <div>
-                <span class="eyebrow reveal">写作</span>
-                <h2 class="reveal" style="--d:.05s">
-                  来自<span class="serif">博客。</span>
-                </h2>
-              </div>
-              <a class="btn reveal" href="/blog/">
-                全部文章 <span class="arrow">→</span>
-              </a>
-            </div>
-            <div class="posts">
-              {posts.map((p, i) => (
-                <article class="post reveal" style={`--d:${0.06 * i}s`}>
-                  <a class="post-link" href={`/${p.slug}`} aria-label={p.title} />
-                  <time class="mono" datetime={p.created.toISOString().slice(0, 10)}>
-                    {fmt.format(p.created)}
-                  </time>
-                  <h3>{p.title}</h3>
-                  <p>{p.description}</p>
-                  <footer>
-                    {p.authors.map((a) => (
-                      <a href={`/${personSlug(a)}`}>{a}</a>
-                    ))}
-                    {p.tags.length > 0 && <span class="mono tags">{p.tags.map((t) => `#${t}`).join("  ")}</span>}
-                  </footer>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-      )
-    }
 
     <!-- ------------------------------------------------------------------ join -->
     <section class="join" id="join">
@@ -768,89 +726,6 @@ const meets = [
     height: 1px;
     overflow: hidden;
     clip: rect(0 0 0 0);
-  }
-
-  /* ---------------------------------------------------------------- blog */
-  .blog-head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: end;
-    gap: 24px;
-    margin-bottom: clamp(36px, 5vw, 56px);
-  }
-  .blog-head h2 {
-    margin-top: 20px;
-  }
-  .posts {
-    display: grid;
-    gap: 16px;
-  }
-  @media (min-width: 860px) {
-    .posts {
-      grid-template-columns: repeat(3, 1fr);
-    }
-  }
-  .post {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    padding: 28px;
-    min-height: 280px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--bg);
-    transition:
-      border-color 0.3s var(--ease),
-      transform 0.3s var(--ease),
-      background-color 0.3s var(--ease);
-  }
-  .post:hover {
-    border-color: var(--fg);
-    background: var(--bg-raised);
-    transform: translateY(-2px);
-  }
-  .post-link {
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-  }
-  .post time {
-    font-size: 12px;
-    color: var(--muted);
-    letter-spacing: 0.04em;
-  }
-  .post h3 {
-    margin-top: 18px;
-    font-size: 23px;
-  }
-  .post p {
-    margin: 12px 0 0;
-    color: var(--muted);
-    font-size: 15px;
-  }
-  .post footer {
-    margin-top: auto;
-    padding-top: 28px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 14px;
-  }
-  .post footer a {
-    position: relative;
-    z-index: 1;
-    border-bottom: 1px solid var(--line-strong);
-  }
-  .post footer a:hover {
-    border-bottom-color: var(--fg);
-  }
-  .tags {
-    font-size: 12px;
-    color: var(--faint);
-    white-space: pre;
   }
 
   /* ---------------------------------------------------------------- join */
